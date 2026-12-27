@@ -1,223 +1,226 @@
 <p align="center">
-  <img src="extension/icons/128.png" width="112" alt="FloraTL 아이콘">
+  <img src="extension/icons/128.png" width="112" alt="FloraTL icon">
 </p>
 
 <h1 align="center">FloraTL</h1>
 
 <p align="center">
-  Chrome으로 보는 만화의 <b>그림 속 글자</b>를 번역해 그 자리에 바로 보여 주는 Windows 프로그램
+  A Windows app that translates the <b>text inside the images</b> of comics you read in Chrome, right where it appears
 </p>
 
 <p align="center">
-  <b>한국어</b> | <a href="README.en.md">English</a>
+  <a href="README.ko.md">한국어</a> | <b>English</b>
 </p>
 
 <p align="center">
-  <img alt="Windows 10, 11 (64비트)" src="https://img.shields.io/badge/Windows-10%20%7C%2011%20(x64)-c8742e">
-  <img alt="Chrome 확장 Manifest V3" src="https://img.shields.io/badge/Chrome-Manifest%20V3-c8742e">
-  <a href="LICENSE"><img alt="라이선스 PolyForm Noncommercial 1.0.0" src="https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-555"></a>
+  <img alt="Windows 10, 11 (64-bit)" src="https://img.shields.io/badge/Windows-10%20%7C%2011%20(x64)-c8742e">
+  <img alt="Chrome extension, Manifest V3" src="https://img.shields.io/badge/Chrome-Manifest%20V3-c8742e">
+  <a href="LICENSE"><img alt="License: PolyForm Noncommercial 1.0.0" src="https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-555"></a>
 </p>
 
 <p align="center">
-  <a href="#설치">설치</a> ·
-  <a href="#사용법">사용법</a> ·
-  <a href="#번역-방식">번역 방식</a> ·
-  <a href="#문제-해결">문제 해결</a>
+  <a href="#installation">Installation</a> ·
+  <a href="#usage">Usage</a> ·
+  <a href="#translation-services">Translation services</a> ·
+  <a href="#troubleshooting">Troubleshooting</a>
 </p>
 
-브라우저의 번역 기능은 그림 속 글자까지 번역해 주지 않습니다. FloraTL은 보고 있는 만화에서 글자를 읽어 번역하고, 원문이 있던 자리에 번역문을 넣어 줍니다. 원본 이미지는 그대로 두기 때문에 언제든 원본으로 바꿔 볼 수 있습니다.
+Your browser's built-in translation skips text that is part of an image. FloraTL reads the comic on your screen, translates it and puts the translation where the original text was. The image itself is left untouched, so you can switch back to the original at any time.
 
 > [!NOTE]
-> 글자를 읽고 지우고 배경을 되살리는 일은 모두 **내 PC에서** 이루어집니다. 기본값인 로컬 AI로 번역하면 대사도 PC 밖으로 나가지 않습니다.
+> Reading and erasing the text and restoring the background all happen **on your PC**. If you stay with the default, local AI, the dialogue never leaves your PC either.
 
-## 주요 기능
+> [!IMPORTANT]
+> The app and the extension are **only available in Korean** for now, so this page lists the Korean button names along with their meaning.
 
-- **제자리 번역**: 말풍선 모양에 맞춰 줄을 나누고 글자 크기를 조절합니다. 스크롤해도 번역이 그림에서 떨어지지 않습니다.
-- **이어서 번역**: 한 번 번역을 시작한 탭에서는 페이지를 넘기거나 스크롤하면 알아서 이어 번역합니다. 번역이 끝난 말풍선부터 차례로 나타납니다.
-- **일본 만화에 맞춘 읽기**: 세로쓰기와 후리가나를 읽고, 칸을 구분해 읽는 순서대로 번역합니다. 웹툰처럼 왼쪽부터 읽는 작품은 방향을 바꿀 수 있습니다.
-- **배경 복원**: 말풍선 안은 바탕색으로 지우고, 그림 위에 쓰인 글자는 LaMa 모델이 가려진 그림을 추정해 메웁니다.
-- **작품별 이름 사전**: 등장인물의 이름을 모아 두고 작품 내내 같은 표기로 번역합니다. 여러 이름을 한꺼번에 등록하거나 파일로 내보낼 수도 있습니다.
-- **번역 방식 선택**: 무료인 로컬 AI와 LibreTranslate 외에, 본인 계정의 ChatGPT, Gemini로도 번역할 수 있습니다. 이때는 모델과 효율을 직접 고릅니다.
-- **글꼴 선택**: 추천하는 무료 글꼴 7종을 앱에서 바로 받을 수 있고, 가지고 있는 글꼴 파일이나 Windows에 설치된 글꼴도 쓸 수 있습니다.
-- **메모리 관리**: 한동안 번역하지 않으면 모델을 메모리에서 내립니다. 앱의 `모델 내리기`를 누르면 바로 내리고, 번역을 끄면 RAM과 그래픽 카드 메모리를 곧바로 비웁니다.
+## Features
 
-**일본어와 영어 만화를 한국어로 번역하는 데 초점을 맞췄습니다.** 원문은 일본어, 영어, 중국어(간체·번체)를 지원하며 자동으로 감지할 수도 있습니다. 한국어 외에 이 언어들로도 번역할 수 있지만, 이름 사전은 한국어로 번역할 때만 쓰입니다.
+- **Translation in place**: Line breaks and font size adapt to the shape of each speech bubble, and the translation stays put when you scroll.
+- **Keeps going**: Once you start translating in a tab, FloraTL carries on as you turn the page or scroll. Bubbles appear one by one as they are finished.
+- **Made for Japanese comics**: Reads vertical text and furigana, tells panels apart and translates them in reading order. For webtoons and other comics that read left to right, you can switch the direction.
+- **Background restoration**: Speech bubbles are cleared with their background color. Where text covers the artwork, the LaMa model fills in what was behind it.
+- **Name dictionary for each work**: Collects character names and keeps their spelling consistent throughout a work. You can add names in bulk or export them to a file.
+- **Choice of translation service**: Use local AI or LibreTranslate for free, or ChatGPT or Gemini with your own account. With these, you pick the model and the effort level.
+- **Choice of font**: Download any of 7 recommended free fonts from the app, or use your own font files and the fonts installed in Windows.
+- **Memory management**: Unloads the models when you have not translated for a while, or right away with `모델 내리기` (Unload models) in the app, and frees RAM and graphics memory as soon as you turn translation off.
 
-## 작동 방식
+**FloraTL focuses on translating Japanese and English comics into Korean.** It reads Japanese, English and Chinese (Simplified and Traditional), and can detect the language automatically. It can also translate into these languages, but the name dictionary only works for Korean.
+
+## How it works
 
 ```mermaid
 flowchart LR
-    A["Chrome 확장<br>보이는 만화 가져오기"] --> B["글자 읽기<br>PaddleOCR · CharSpot"]
-    subgraph PC["내 PC의 번역 엔진 (127.0.0.1)"]
-        B --> C["번역<br>로컬 AI 또는 고른 서비스"]
-        B --> D["원문 지우기 · 배경 복원<br>LaMa"]
+    A["Chrome extension<br>takes the visible comic"] --> B["Read the text<br>PaddleOCR · CharSpot"]
+    subgraph PC["Translation engine on your PC (127.0.0.1)"]
+        B --> C["Translate<br>local AI or the chosen service"]
+        B --> D["Erase text · restore background<br>LaMa"]
     end
-    C --> E["Chrome 확장<br>제자리에 겹쳐 표시"]
+    C --> E["Chrome extension<br>shows it in place"]
     D --> E
 ```
 
-## 필요한 사양
+## Requirements
 
-- Windows 10(1809 이상) 또는 11, 64비트
+- Windows 10 (1809 or later) or 11, 64-bit
 - Google Chrome
-- 설치에 필요한 인터넷 연결과 저장 공간. 내려받는 용량은 아래 표와 같고, 설치하고 나면 조금 더 차지합니다(8GB용 구성은 약 11GB).
+- An internet connection and disk space for the installation. The table below shows the download sizes. Once installed, FloraTL takes up a little more (about 11 GB for the 8 GB setup).
 
-그래픽 카드가 없어도 쓸 수 있습니다. 설치할 때 PC에 맞는 구성을 앱이 골라 주며, 나중에 `설정`에서 바꿀 수 있습니다.
+You do not need a graphics card. The app picks a setup that suits your PC during installation, and you can change it later in `설정` (Settings).
 
-| 구성 | 글자 읽기 | 번역 모델 | 받는 용량 |
+| Setup | Reading text | Translation model | Download |
 |---|---|---|---:|
-| NVIDIA 8GB 이상 (RTX 30 시리즈 이상) | 그래픽 카드 | Hy-MT3 7B | 약 8.9GB |
-| 6GB 그래픽 카드, AMD 6GB 이상 | CPU | Hy-MT3 7B | 약 5.8GB |
-| NVIDIA 6GB, 빠르게 (RTX 30 시리즈 이상) | 그래픽 카드 | Hy-MT3 1.8B | 약 6.8GB |
-| 3GB 그래픽 카드, 내장 그래픽 | CPU | Hy-MT3 1.8B | 약 3.7GB |
+| NVIDIA with 8 GB or more (RTX 30 series or later) | Graphics card | Hy-MT3 7B | about 8.9 GB |
+| 6 GB graphics card, AMD with 6 GB or more | CPU | Hy-MT3 7B | about 5.8 GB |
+| NVIDIA with 6 GB, fast (RTX 30 series or later) | Graphics card | Hy-MT3 1.8B | about 6.8 GB |
+| 3 GB graphics card, integrated graphics | CPU | Hy-MT3 1.8B | about 3.7 GB |
 
-- 1.8B 모델은 가볍고 빠르지만 7B보다 오역이 많습니다.
-- NVIDIA 그래픽 카드로 글자를 읽으려면 드라이버 528 이상이 필요합니다.
-- 실제 기기에서 확인한 구성은 아직 NVIDIA 8GB뿐입니다.
+- The 1.8B model is lighter and faster, but makes more mistakes than 7B.
+- Reading text on an NVIDIA graphics card needs driver 528 or later.
+- So far, only the NVIDIA 8 GB setup has been tested on real hardware.
 
-## 설치
+## Installation
 
-### 1. 프로그램 설치
+### 1. Install the app
 
-1. [Releases](https://github.com/FloraTL/FloraTL/releases/latest)에서 `FloraTL-<버전>-Setup.exe`를 받아 실행합니다. 관리자 권한은 필요 없습니다. 설치하지 않고 쓰려면 `FloraTL-<버전>-Windows-x64.zip`을 새 폴더에 풀고 `FloraTL.exe`를 실행합니다.
-2. 앱에서 **모두 설치**를 누릅니다. 글자를 읽는 데 필요한 프로그램과 모델, 로컬 AI를 내려받습니다. 도중에 앱을 닫거나 인터넷이 끊겨도 받던 곳부터 이어서 받습니다.
+1. Download `FloraTL-<version>-Setup.exe` from [Releases](https://github.com/FloraTL/FloraTL/releases/latest) and run it. It does not need administrator rights. To use FloraTL without installing it, extract `FloraTL-<version>-Windows-x64.zip` into a new folder and run `FloraTL.exe`.
+2. In the app, press **모두 설치** (Install all). This downloads the text reader, its models and the local AI. If you close the app or lose your connection, the download picks up where it left off.
 
-내려받은 파일은 모두 `%LOCALAPPDATA%\WebImageTranslator`에 저장됩니다.
+Everything is stored in `%LOCALAPPDATA%\WebImageTranslator`.
 
-### 2. Chrome에 확장 연결
+### 2. Connect the Chrome extension
 
-처음 한 번만 하면 됩니다. 앱의 `Chrome 연결` 화면에서도 같은 순서로 안내합니다.
+You only do this once. The app's `Chrome 연결` (Connect Chrome) screen shows the same steps.
 
-1. 앱에서 **Chrome 열기**를 누릅니다. 확장 폴더의 주소도 함께 복사됩니다.
-2. 열린 `chrome://extensions` 화면에서 **개발자 모드**를 켭니다.
-3. **압축해제된 확장 프로그램 로드**를 누르고, 복사된 주소를 붙여 넣어 폴더를 선택합니다.
+1. In the app, press **Chrome 열기** (Open Chrome). This also copies the path of the extension folder.
+2. On the `chrome://extensions` page that opens, turn on **Developer mode**.
+3. Press **Load unpacked**, paste the copied path and select the folder.
 
-이제 확장이 앱에 자동으로 연결됩니다. 앱을 업데이트하면 확장도 함께 업데이트되니 개발자 모드는 켜 둔 채로 쓰세요.
+The extension now connects to the app automatically. It is updated together with the app, so leave Developer mode on.
 
-## 사용법
+## Usage
 
-1. FloraTL을 켜고 Chrome에서 만화를 엽니다.
-2. 앱의 홈에서 **번역 시작**을 누릅니다. Chrome에서 확장 버튼을 누르고 **화면의 이미지 번역**을 눌러도 됩니다.
-3. 다음부터는 페이지를 넘기거나 스크롤하기만 하면 이어서 번역합니다.
+1. Start FloraTL and open a comic in Chrome.
+2. Press **번역 시작** (Start translating) on the app's home screen. You can also click the extension's button in Chrome and choose **화면의 이미지 번역** (Translate images on screen).
+3. After that, just turn the page or scroll. FloraTL keeps translating.
 
-| 하고 싶은 것 | 방법 |
+| To do this | Use |
 |---|---|
-| 원본과 번역 번갈아 보기 | 화면 오른쪽 아래의 `원본 보기`, 또는 팝업의 `원본 / 번역 전환` |
-| 원하는 부분만 번역 | 팝업의 `선택 영역의 이미지 번역` |
-| 처음부터 다시 번역 | 팝업의 `기록 없이 다시 번역` |
-| 웹툰과 일본 만화의 읽는 방향 바꾸기 | 팝업의 `읽는 방향` |
-| 자주 가는 사이트를 열자마자 번역 | 팝업의 `이 사이트는 열자마자 항상 자동 번역` |
-| 이름의 한국어 표기 정하기 | 팝업의 `이름 후보`, 또는 앱의 `작품·이름` |
-| ChatGPT, Gemini의 모델과 효율 고르기 | 앱의 `번역 설정` → `모델`, `효율` |
-| 효과음과 간판을 번역할지 고르기 | 앱의 `번역 설정` → `배경 글자` |
-| 글자를 지운 자리를 AI로 다시 그릴지 고르기 | 앱의 `번역 설정` → `배경 복원` |
-| 다 읽은 뒤 모델을 그래픽 카드에서 바로 내리기 | 앱의 홈에서 `모델 내리기` |
-| 번역을 멈추고 메모리 비우기 | 팝업이나 앱의 번역 스위치 끄기 |
+| Switch between original and translation | `원본 보기` (Show original) at the bottom right of the page, or `원본 / 번역 전환` in the popup |
+| Translate only one area | `선택 영역의 이미지 번역` in the popup |
+| Translate again from scratch | `기록 없이 다시 번역` in the popup |
+| Change the reading direction for webtoons or Japanese comics | `읽는 방향` in the popup |
+| Translate a favorite site as soon as it opens | `이 사이트는 열자마자 항상 자동 번역` in the popup |
+| Decide how a name is spelled in Korean | `이름 후보` in the popup, or `작품·이름` in the app |
+| Choose the model and effort of ChatGPT or Gemini | `번역 설정` → `모델`, `효율` in the app |
+| Choose whether to translate sound effects and signs | `번역 설정` → `배경 글자` in the app |
+| Choose whether AI redraws the picture where letters were erased | `번역 설정` → `배경 복원` in the app |
+| Unload the models from the graphics card when you are done reading | `모델 내리기` (Unload models) on the home screen of the app |
+| Stop translating and free the memory | Turn off the translation switch in the popup or the app |
 
-## 번역 방식
+## Translation services
 
-앱의 `번역 설정`에서 고릅니다. 외부 서비스를 고르면 무엇을 어디로 보내는지 먼저 알려 주고, 동의한 뒤에만 사용합니다.
+Choose one in the app's `번역 설정` (Translation settings). If you choose an external service, the app first tells you what is sent and where, and only uses it once you agree.
 
-| 방식 | PC 밖으로 보내는 것 | 필요한 것 | 비용 |
+| Service | Leaves your PC | You need | Cost |
 |---|---|---|---|
-| **로컬 AI** (Ollama + Hy-MT3, 기본) | 없음 | 처음 설치할 때 함께 받음 | 무료 |
-| **가벼운 번역** (LibreTranslate) | 없음 | `저장 공간`에서 받기, 약 1GB | 무료. 품질이 낮음 |
-| **ChatGPT 구독** (시험판) | 읽은 글자와 이름 표기 | ChatGPT 로그인 | 구독 한도 사용 |
-| **Gemini 구독** | 읽은 글자와 이름 표기 | [Antigravity CLI](https://antigravity.google/docs/install) 설치와 로그인 | 구독 한도 사용 |
+| **Local AI** (Ollama + Hy-MT3, default) | Nothing | Included in the installation | Free |
+| **Light translation** (LibreTranslate) | Nothing | Download in `저장 공간` (Storage), about 1 GB | Free, lower quality |
+| **ChatGPT subscription** (experimental) | The text that was read and name spellings | ChatGPT sign-in | Uses your subscription's limit |
+| **Gemini subscription** | The text that was read and name spellings | [Antigravity CLI](https://antigravity.google/docs/install), installed and signed in | Uses your subscription's limit |
 
-- 외부 서비스로 번역할 때는 **모델**과 **효율**을 따로 고릅니다. 계정을 연결하면 쓸 수 있는 모델이 목록에 나타납니다. 효율을 높이면 더 오래 생각하는 만큼 느려지고 한도도 많이 씁니다. 고를 수 있는 효율은 모델마다 다릅니다.
-- ChatGPT 구독은 아직 **실제 계정으로 확인하지 못했습니다.**
-- Gemini로 보낸 글자는 Google의 제품 개선에 쓰이거나 사람이 검토할 수 있습니다. 원하지 않으면 Antigravity 설정에서 끄세요.
-- 외부 서비스는 본인 계정으로, 본인 PC에서 혼자 쓰는 용도로만 사용하세요.
-- 번역에 실패해도 마음대로 다른 방식으로 바꾸지 않습니다. `실패하면 다른 방식으로 번역`을 켜 두면 대신 번역해 주지만, 이때도 내 PC에서 도는 방식만 씁니다.
+- With an external service, you choose the **model** and the **effort** separately. Once your account is connected, the models you can use appear in the list. At a higher effort the model thinks longer, so it is slower and uses more of your limit. The available levels depend on the model.
+- The ChatGPT subscription **has not been tested with a real account yet.**
+- Text sent to Gemini may be used to improve Google's products and may be reviewed by people. You can turn this off in Antigravity's settings.
+- Use external services only with your own account, for yourself, on your own PC.
+- If a translation fails, FloraTL does not quietly switch to another service. You can turn on `실패하면 다른 방식으로 번역` (Fall back if translation fails), and even then it only uses translators running on your PC.
 
-## 개인정보와 권한
+## Privacy and permissions
 
-- 번역 엔진은 `127.0.0.1`에서만 동작해 다른 기기에서 접속할 수 없고, 연결 코드를 가진 확장만 사용할 수 있습니다.
-- 어떤 번역 방식을 쓰든 이미지는 외부로 보내지 않습니다.
-- FloraTL을 만든 사람은 사용 기록이나 개인정보를 수집하지 않습니다. 다만 프로그램과 모델, 글꼴을 받을 때는 Hugging Face, PyPI, GitHub 같은 배포처에 접속합니다.
-- Gemini로 번역하면 PC에 설치한 Google의 프로그램이 읽은 글자 외에 Windows 버전, 작업 폴더 경로 같은 정보도 함께 보낼 수 있습니다. 이 경로에는 Windows 사용자 이름이 들어갑니다. 외부 서비스로 보낸 내용에는 그 회사의 약관과 개인정보처리방침이 적용됩니다.
-- 확장은 모든 사이트에 대한 권한을 요청합니다. 페이지를 넘길 때마다 버튼을 누르지 않아도 화면의 만화를 읽을 수 있어야 하기 때문입니다. 읽은 그림은 내 PC의 번역 엔진에만 전달합니다.
-- ChatGPT 로그인 정보는 Windows 사용자 계정으로 암호화해 저장합니다. 다만 같은 계정에서 실행되는 다른 프로그램까지 막아 주지는 못합니다. Gemini의 로그인 정보는 읽지도 저장하지도 않습니다.
-- 번역한 그림을 파일로 저장하거나 내보내는 기능은 없습니다.
+- The translation engine only runs on `127.0.0.1`, so other devices cannot reach it, and only an extension with the connection code can use it.
+- Images never leave your PC, whichever translation service you choose.
+- The authors of FloraTL do not collect usage data or personal information. The app does connect to sites such as Hugging Face, PyPI and GitHub to download programs, models and fonts.
+- If you translate with Gemini, Google's program on your PC may send details such as your Windows version and the path of the working folder along with the text. The path contains your Windows user name. What is sent to an external service falls under that company's terms and privacy policy.
+- The extension asks for access to all sites because it has to read the comic on your screen each time you turn the page, without another click. What it reads goes only to the engine on your PC.
+- Your ChatGPT sign-in is stored encrypted with your Windows account, though this cannot protect it from other programs running under the same account. The app neither reads nor stores your Gemini sign-in.
+- There is no feature for saving or exporting translated images.
 
 > [!IMPORTANT]
-> 번역이나 화면 캡처를 약관으로 금지하는 사이트도 있습니다. 이용하는 사이트의 약관과 작품의 저작권을 먼저 확인하세요.
+> Some sites forbid translation or screen capture in their terms. Please check the terms of the sites you use and respect the copyright of the works you read.
 
-## 문제 해결
+## Troubleshooting
 
 <details>
-<summary><b>확장이 연결되지 않습니다</b></summary>
+<summary><b>The extension does not connect</b></summary>
 
-앱의 `Chrome 연결`에서 **연결 새로 만들기**를 누르고 1분쯤 기다립니다. 그래도 안 되면 `chrome://extensions`에서 확장을 삭제하고 [처음 설치할 때](#2-chrome에-확장-연결)처럼 다시 추가하세요.
+In the app's `Chrome 연결` screen, press **연결 새로 만들기** (Make a new connection) and wait about a minute. If that does not help, remove the extension in `chrome://extensions` and add it again [as described above](#2-connect-the-chrome-extension).
 
 </details>
 
 <details>
-<summary><b>앱의 번역 시작 버튼을 눌러도 반응이 없습니다</b></summary>
+<summary><b>Nothing happens when I press Start in the app</b></summary>
 
-Chrome이 켜져 있고 만화가 있는 탭이 앞에 나와 있는지 확인하세요. Chrome이 한동안 쉬고 있었다면 1분쯤 걸릴 수 있습니다. 확장 버튼으로는 바로 시작할 수 있습니다.
-
-</details>
-
-<details>
-<summary><b>첫 페이지가 유난히 오래 걸립니다</b></summary>
-
-앱을 막 켰거나 한동안 쓰지 않았다면 모델을 다시 불러오느라 시간이 걸립니다. `설정` → `쉬는 동안 메모리 비우기`의 시간을 늘리면 덜 기다리지만, 그만큼 그래픽 카드 메모리를 오래 차지합니다.
+Make sure Chrome is open and the tab with the comic is in front. If Chrome has been idle, it can take about a minute. The extension's button always starts right away.
 
 </details>
 
 <details>
-<summary><b>게임이 느려집니다</b></summary>
+<summary><b>The first page takes unusually long</b></summary>
 
-게임을 하는 동안에는 팝업이나 앱에서 번역을 꺼 두세요. 메모리를 모두 비우고, 다시 켤 때까지 자동 번역도 멈춥니다. 앱의 `모델 내리기`도 메모리를 똑같이 비우지만, 번역은 켜져 있어서 만화를 넘기면 모델이 다시 올라옵니다.
-
-</details>
-
-<details>
-<summary><b>번역되지 않는 그림이 있습니다</b></summary>
-
-목록에 있는 표지처럼 작은 그림은 일부러 건너뜁니다. 번역하고 싶다면 `선택 영역의 이미지 번역`으로 직접 골라 주세요. DRM이 걸린 콘텐츠, 영상, Chrome 내부 페이지는 번역할 수 없습니다.
+If you have just started the app or have not used it for a while, the models need to be loaded first. You can set a longer time in `설정` → `쉬는 동안 메모리 비우기` (Free memory while idle) to wait less often, but graphics memory stays in use for longer.
 
 </details>
 
 <details>
-<summary><b>이름이 이상하게 번역됩니다</b></summary>
+<summary><b>My games are running slowly</b></summary>
 
-앱의 `작품·이름`이나 팝업의 `이름 후보`에서 원하는 표기를 등록하면 지금 보는 페이지부터 바로 바뀝니다.
-
-</details>
-
-<details>
-<summary><b>고른 모델을 쓸 수 없다고 나옵니다</b></summary>
-
-계정에서 더는 제공하지 않는 모델일 수 있습니다. 앱의 `번역 설정`을 다시 열면 목록을 새로 불러오니 다른 모델을 골라 주세요.
+Turn translation off in the popup or the app while you play. This frees all the memory, and automatic translation pauses until you turn it back on. `모델 내리기` (Unload models) in the app frees the same memory but leaves translation on, so the models load again when you turn a page.
 
 </details>
 
 <details>
-<summary><b>그 밖의 오류</b></summary>
+<summary><b>Some images are not translated</b></summary>
 
-먼저 `설정` → `번역 엔진 다시 시작`을 눌러 보세요. 그래도 해결되지 않으면 `설정` → `문제 기록`에서 자세한 내용을 볼 수 있습니다.
+Small images, such as covers in a list, are skipped on purpose. To translate one, select it with `선택 영역의 이미지 번역`. DRM-protected content, videos and Chrome's own pages cannot be translated.
 
 </details>
 
-## 알려진 제한
+<details>
+<summary><b>A name is translated incorrectly</b></summary>
 
-- 흘려 쓴 손글씨나 그림에 녹아든 효과음은 놓치거나 잘못 읽을 때가 있습니다.
-- 그림 위의 글자를 지운 자리는 모델이 추정해 그린 것이라 실제 그림과 다를 수 있습니다.
-- 칸에 테두리가 없거나 그림이 칸 밖으로 튀어나오면 대사의 순서가 뒤바뀔 수 있습니다.
-- 그림이 작게 보일 때는 확대한 다음 번역하면 더 정확합니다.
-- 화면을 읽는 동안 페이지의 글자가 잠깐 깜빡일 수 있습니다.
+Enter its spelling in `작품·이름` in the app or `이름 후보` in the popup. The page you are reading is updated right away.
 
-## 라이선스
+</details>
 
-[PolyForm Noncommercial 1.0.0](LICENSE) 라이선스를 따릅니다. 아래는 요약이며, 정확한 내용은 원문을 따릅니다.
+<details>
+<summary><b>The app says my model is not available</b></summary>
 
-- 비상업적인 목적이라면 자유롭게 사용하고, 수정하고, 배포할 수 있습니다. 상업적으로 이용하려면 따로 허락을 받아야 합니다.
-- 원본이나 수정본을 배포할 때는 라이선스 원문(또는 링크)과 `LICENSE` 맨 위의 `Required Notice:` 문구를 함께 넣어 출처를 밝혀야 합니다.
-- 아무런 보증 없이 있는 그대로 제공합니다. AI가 번역하므로 내용이 틀릴 수 있고, 사용해서 생긴 손해는 법이 허용하는 범위에서 책임지지 않습니다.
+Your account may no longer offer that model. Open `번역 설정` in the app again to refresh the list, then choose another one.
 
-FloraTL이 사용하는 모델, 라이브러리, 글꼴에는 각각의 라이선스가 적용됩니다. 전체 목록은 [외부 자료 표시](THIRD_PARTY_NOTICES.md)에 있습니다.
+</details>
 
-FloraTL은 OpenAI, Google과 관계없는 비공식 프로그램입니다. ChatGPT, Gemini, Chrome을 비롯한 제품 이름은 각 회사의 상표입니다.
+<details>
+<summary><b>Other errors</b></summary>
+
+First try `설정` → `번역 엔진 다시 시작` (Restart the translation engine). If that does not help, you can find the details in `설정` → `문제 기록` (Problem log).
+
+</details>
+
+## Known limitations
+
+- Messy handwriting and sound effects drawn into the artwork may be missed or misread.
+- Where text covered the artwork, the model guesses what was behind it, so the result can differ from the real drawing.
+- Dialogue can end up in the wrong order if panels have no borders or the artwork spills out of them.
+- If an image looks small on your screen, zoom in before translating for better results.
+- Text on the page may flicker briefly while the screen is being read.
+
+## License
+
+FloraTL is released under the [PolyForm Noncommercial License 1.0.0](LICENSE). This is only a summary; the license text is what counts.
+
+- You are free to use, modify and share FloraTL for noncommercial purposes. Commercial use requires separate permission.
+- When you share the original or a modified version, credit the source by including the license text (or a link to it) and the `Required Notice:` line at the top of `LICENSE`.
+- FloraTL is provided as is, without any warranty. Translations are made by AI and can be wrong. As far as the law allows, the authors are not liable for damage caused by using it.
+
+The models, libraries and fonts that FloraTL uses come with their own licenses. See the [third-party notices](THIRD_PARTY_NOTICES.md) for the full list.
+
+FloraTL is an unofficial program and is not affiliated with OpenAI or Google. ChatGPT, Gemini, Chrome and other product names are trademarks of their owners.
