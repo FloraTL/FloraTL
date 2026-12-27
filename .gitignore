@@ -1,0 +1,11 @@
+.env
+.env.*
+*.log
+*.sqlite3
+__pycache__/
+node_modules/
+extension/dist/
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

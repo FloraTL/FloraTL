@@ -1,0 +1,653 @@
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import queue
+import re
+import shutil
+import socket
+import subprocess
+import tempfile
+import threading
+import time
+import urllib.error
+import urllib.request
+import zipfile
+from pathlib import Path
+from typing import TYPE_CHECKING, Callable
+
+import psutil
+from app.core.local_model import (
+    DEFAULT_OLLAMA_MODEL, HY_MT_SHA256, LOCAL_MODELS, LocalModel,
+)
+from app_paths import OLLAMA_URL
+from components import Component, fetch
+
+
+if TYPE_CHECKING:
+    from win32_process import Job
+
+StatusCallback = Callable[[str], None]
+CREATE_NO_WINDOW = 0x08000000
+UV = Component(
+    name="uv", version="0.12.5", kind="uv", part="libretranslate", size=20329591,
+    url="https://github.com/astral-sh/uv/releases/download/0.12.5/uv-x86_64-pc-windows-msvc.zip",
+    sha256="4c4d49d8738847d9b71ba319e49a5688c93eac0fe6204b1df24e98528dddf39a",
+)
+LIBRETRANSLATE = "libretranslate==1.9.6"
+OLLAMA_MODEL = DEFAULT_OLLAMA_MODEL
+
+
+class LocalServiceError(RuntimeError):
+    pass
+
+
+class LocalServiceManager:
+    """Start and stop the installed local translation services. The engine uses only this part."""
+
+    def __init__(self, runtime_dir: Path, job: Job | None = None):
+        # Ends what this program starts together with it, also after a crash.
+        self._job = job
+        self.runtime_dir = runtime_dir.resolve()
+        self.services_dir = self.runtime_dir / "services"
+        self.downloads_dir = self.services_dir / "downloads"
+        self.logs_dir = self.runtime_dir / "logs"
+        self.ollama_dir = self.services_dir / "ollama"
+        self.ollama_models_dir = self.ollama_dir / "models"
+        self.uv_dir = self.services_dir / "uv"
+        self.libre_dir = self.services_dir / "libretranslate"
+        self.libre_venv_dir = self.libre_dir / ".venv"
+        self.argos_dir = self.libre_dir / "argos"
+        self._ollama_process: subprocess.Popen | None = None
+        self._libre_process: subprocess.Popen | None = None
+        self._ollama_lock = threading.Lock()
+        self._libre_lock = threading.Lock()
+        for path in (self.downloads_dir, self.logs_dir, self.ollama_models_dir, self.uv_dir, self.libre_dir):
+            path.mkdir(parents=True, exist_ok=True)
+
+    @property
+    def ollama_exe(self) -> Path:
+        direct = self.ollama_dir / "ollama.exe"
+        if direct.is_file():
+            return direct
+        found = next(self.ollama_dir.rglob("ollama.exe"), None)
+        return found or direct
+
+    @property
+    def ollama_started(self) -> bool:
+        return self._ollama_process is not None
+
+    @property
+    def libretranslate_started(self) -> bool:
+        return self._libre_process is not None
+
+    @property
+    def uv_exe(self) -> Path:
+        return self.uv_dir / "uv.exe"
+
+    @property
+    def libre_exe(self) -> Path:
+        return self.libre_venv_dir / "Scripts" / "libretranslate.exe"
+
+    @staticmethod
+    def _healthy(url: str, timeout: float = 2.0) -> bool:
+        try:
+            request = urllib.request.Request(url, headers={"User-Agent": "FloraTL"})
+            with urllib.request.urlopen(request, timeout=timeout) as response:
+                return 200 <= response.status < 500
+        except (OSError, urllib.error.URLError):
+            return False
+
+    def _service_environment(self) -> dict[str, str]:
+        environment = os.environ.copy()
+        environment.update(
+            {
+                "OLLAMA_HOST": OLLAMA_URL.removeprefix("http://"),
+                "OLLAMA_MODELS": str(self.ollama_models_dir),
+                "OLLAMA_CONTEXT_LENGTH": "4096",
+                "OLLAMA_KEEP_ALIVE": "5m",
+                "OLLAMA_MAX_LOADED_MODELS": "1",
+                "OLLAMA_NUM_PARALLEL": "1",
+                "OLLAMA_FLASH_ATTENTION": "1",
+                "OLLAMA_KV_CACHE_TYPE": "q8_0",
+                "OLLAMA_MAX_QUEUE": "64",
+                "OLLAMA_NO_CLOUD": "1",
+                "UV_CACHE_DIR": str(self.uv_dir / "cache"),
+                "UV_PYTHON_INSTALL_DIR": str(self.uv_dir / "python"),
+                "UV_PYTHON_BIN_DIR": str(self.uv_dir / "python-bin"),
+                "UV_NO_MODIFY_PATH": "1",
+                "XDG_DATA_HOME": str(self.argos_dir / "data"),
+                "XDG_CONFIG_HOME": str(self.argos_dir / "config"),
+                "XDG_CACHE_HOME": str(self.argos_dir / "cache"),
+                "ARGOS_PACKAGES_DIR": str(self.argos_dir / "packages"),
+                "ARGOS_DEVICE_TYPE": "cpu",
+            }
+        )
+        cuda_v13 = self.ollama_dir / "lib" / "ollama" / "cuda_v13"
+        nvidia_smi = Path(os.environ.get("SystemRoot", "C:/Windows")) / "System32" / "nvidia-smi.exe"
+        cuda_devices = os.environ.get("CUDA_VISIBLE_DEVICES", "").strip().lower()
+        if (
+            cuda_v13.is_dir()
+            and nvidia_smi.is_file()
+            and not os.environ.get("OLLAMA_LLM_LIBRARY")
+            # A PC that reads on the CPU may have an older card, which needs another library.
+            and os.environ.get("WIT_OCR_DEVICE") != "cpu"
+            and cuda_devices not in {"-1", "none"}
+        ):
+            # Ollama's automatic Windows GPU discovery takes roughly three
+            # seconds before every short-lived service start.
+            # Its documented backend override skips that probe. Keep automatic
+            # discovery on non-NVIDIA systems so CPU/AMD fallback still works.
+            environment["OLLAMA_LLM_LIBRARY"] = "cuda_v13"
+        return environment
+
+    def _tie(self, process: subprocess.Popen) -> None:
+        if self._job is not None:
+            self._job.add(int(process._handle))  # type: ignore[attr-defined]
+
+    def _start_process(self, command: list[str], log_name: str, extra: dict[str, str] | None = None) -> subprocess.Popen:
+        log_path = self.logs_dir / log_name
+        log = log_path.open("a", encoding="utf-8", errors="replace")
+        try:
+            process = subprocess.Popen(
+                command,
+                cwd=Path(command[0]).parent,
+                env={**self._service_environment(), **(extra or {})},
+                stdout=log,
+                stderr=subprocess.STDOUT,
+                creationflags=CREATE_NO_WINDOW,
+            )
+            self._tie(process)
+            return process
+        finally:
+            log.close()
+
+    @staticmethod
+    def _wait_until_ready(
+        url: str,
+        process: subprocess.Popen | None,
+        timeout: float,
+        service_name: str,
+        callback: StatusCallback | None = None,
+        progress_range: tuple[int, int] | None = None,
+        poll_interval: float = 0.5,
+    ) -> None:
+        deadline = time.monotonic() + timeout
+        last_progress = -1
+        while time.monotonic() < deadline:
+            if LocalServiceManager._healthy(url):
+                return
+            if process is not None and process.poll() is not None:
+                raise LocalServiceError(f"{service_name}가 시작 도중 종료되었습니다.")
+            if callback and progress_range:
+                elapsed = timeout - max(0.0, deadline - time.monotonic())
+                start, end = progress_range
+                progress = min(end, start + int((end - start) * min(0.95, elapsed / max(1.0, timeout * 0.35))))
+                if progress > last_progress:
+                    callback(f"전체 설치 {progress}% · {service_name} 모델 다운로드·초기화 중")
+                    last_progress = progress
+            time.sleep(poll_interval)
+        raise LocalServiceError(f"{service_name} 시작 시간이 초과되었습니다.")
+
+    def start_ollama(self) -> str:
+        with self._ollama_lock:
+            if self._healthy(f"{OLLAMA_URL}/api/tags"):
+                return "실행 중"
+            if not self.ollama_exe.is_file():
+                return "미설치"
+            self._ollama_process = self._start_process([str(self.ollama_exe), "serve"], "ollama.log")
+            self._wait_until_ready(
+                f"{OLLAMA_URL}/api/tags",
+                self._ollama_process,
+                45,
+                "Ollama",
+                poll_interval=0.1,
+            )
+            return "실행 중"
+
+    def start_libretranslate(
+        self,
+        timeout: float = 300,
+        callback: StatusCallback | None = None,
+        progress_range: tuple[int, int] | None = None,
+    ) -> str:
+        with self._libre_lock:
+            if self._healthy("http://127.0.0.1:5000/languages"):
+                return "실행 중"
+            if not self.libre_exe.is_file():
+                return "미설치"
+            command = [
+                str(self.libre_exe),
+                "--host",
+                "127.0.0.1",
+                "--port",
+                "5000",
+                "--load-only",
+                "en,ko,ja,zh",
+            ]
+            self._libre_process = self._start_process(command, "libretranslate.log")
+            self._wait_until_ready(
+                "http://127.0.0.1:5000/languages",
+                self._libre_process,
+                timeout,
+                "LibreTranslate",
+                callback,
+                progress_range,
+            )
+            return "실행 중"
+
+    @staticmethod
+    def _stop_owned_process(process: subprocess.Popen | None) -> None:
+        if process is None or process.poll() is not None:
+            return
+        subprocess.run(
+            ["taskkill.exe", "/PID", str(process.pid), "/T", "/F"],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            creationflags=CREATE_NO_WINDOW,
+            check=False,
+        )
+        try:
+            process.wait(timeout=8)
+        except subprocess.TimeoutExpired:
+            process.kill()
+
+    @staticmethod
+    def _portable_process_ids(executable: Path) -> set[int]:
+        """Find only processes running the executable inside this app runtime."""
+        try:
+            target = os.path.normcase(str(executable.resolve()))
+        except OSError:
+            return set()
+        matches: set[int] = set()
+        for process in psutil.process_iter(["pid", "exe"]):
+            try:
+                running = process.info.get("exe")
+                if running and os.path.normcase(str(Path(running).resolve())) == target:
+                    matches.add(int(process.info["pid"]))
+            except (OSError, psutil.Error):
+                continue
+        return matches
+
+    @staticmethod
+    def _private_process_ids(directory: Path) -> set[int]:
+        """Find processes whose executable lives below an app-private folder."""
+        try:
+            root = os.path.normcase(str(directory.resolve()))
+        except OSError:
+            return set()
+        matches: set[int] = set()
+        for process in psutil.process_iter(["pid", "exe"]):
+            try:
+                running = process.info.get("exe")
+                if not running:
+                    continue
+                executable = os.path.normcase(str(Path(running).resolve()))
+                if os.path.commonpath((root, executable)) == root:
+                    matches.add(int(process.info["pid"]))
+            except (OSError, ValueError, psutil.Error):
+                continue
+        return matches
+
+    @classmethod
+    def _stop_portable_processes(cls, executable: Path) -> bool:
+        pids = cls._portable_process_ids(executable)
+        for pid in pids:
+            subprocess.run(
+                ["taskkill.exe", "/PID", str(pid), "/T", "/F"],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                creationflags=CREATE_NO_WINDOW,
+                check=False,
+            )
+        return bool(pids)
+
+    @classmethod
+    def _stop_private_processes(cls, directory: Path, timeout: float = 8.0) -> bool:
+        """Stop and verify every executable launched from a private service tree.
+
+        Recent Ollama builds run the CUDA model in
+        ``lib/ollama/llama-server.exe``. It can briefly outlive or detach from
+        ``ollama.exe``, so matching only the top-level executable leaves VRAM
+        allocated. Re-scan until the complete private tree is empty.
+        """
+        deadline = time.monotonic() + max(0.0, timeout)
+        found = False
+        while True:
+            pids = cls._private_process_ids(directory)
+            if not pids:
+                return found
+            found = True
+            for pid in pids:
+                subprocess.run(
+                    ["taskkill.exe", "/PID", str(pid), "/T", "/F"],
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    creationflags=CREATE_NO_WINDOW,
+                    check=False,
+                )
+            if time.monotonic() >= deadline:
+                return False
+            time.sleep(0.1)
+
+    def stop_libretranslate(self) -> bool:
+        with self._libre_lock:
+            process = self._libre_process
+            if process is not None:
+                self._stop_owned_process(process)
+            stopped = self._stop_portable_processes(self.libre_exe)
+            # The Windows console shim can exit before its isolated Python
+            # child. This interpreter lives only inside our private venv.
+            stopped = self._stop_portable_processes(
+                self.libre_venv_dir / "Scripts" / "python.exe"
+            ) or stopped
+            self._libre_process = None
+            return stopped or (process is not None and process.poll() is not None)
+
+    def stop_ollama(self) -> bool:
+        """Stop app-private Ollama trees, including a detached orphan runner."""
+        with self._ollama_lock:
+            process = self._ollama_process
+            if process is not None:
+                self._stop_owned_process(process)
+            stopped = self._stop_private_processes(self.ollama_dir)
+            self._ollama_process = None
+            return stopped or (process is not None and process.poll() is not None)
+
+    def stop(self) -> None:
+        self.stop_libretranslate()
+        self.stop_ollama()
+
+
+class LocalServiceInstaller(LocalServiceManager):
+    """Install and remove local translation services without changing the system Python or PATH."""
+
+    def __init__(self, runtime_dir: Path, job: Job | None = None):
+        super().__init__(runtime_dir, job)
+        self._install_process: subprocess.Popen | None = None
+        self._install_lock = threading.Lock()
+
+    @staticmethod
+    def _safe_extract(archive: Path, destination: Path) -> None:
+        destination.mkdir(parents=True, exist_ok=True)
+        root = destination.resolve()
+        with zipfile.ZipFile(archive) as zipped:
+            for member in zipped.infolist():
+                target = (destination / member.filename).resolve()
+                if target != root and root not in target.parents:
+                    raise LocalServiceError("안전하지 않은 압축 파일 경로를 발견했습니다.")
+            zipped.extractall(destination)
+
+    def _run_install_command(
+        self,
+        command: list[str],
+        log_name: str,
+        callback: StatusCallback,
+        status: str,
+        timeout: float,
+        overall_range: tuple[int, int] | None = None,
+    ) -> None:
+        log_path = self.logs_dir / log_name
+        start_percent, end_percent = overall_range or (0, 0)
+        callback(f"전체 설치 {start_percent}% · {status}" if overall_range else status)
+        try:
+            with log_path.open("a", encoding="utf-8", errors="replace") as log:
+                log.write(f"\n> {' '.join(command)}\n")
+                log.flush()
+                process = subprocess.Popen(
+                    command,
+                    cwd=self.services_dir,
+                    env=self._service_environment(),
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.STDOUT,
+                    text=True,
+                    encoding="utf-8",
+                    errors="replace",
+                    creationflags=CREATE_NO_WINDOW,
+                )
+                self._install_process = process
+                self._tie(process)
+                started = time.monotonic()
+                output_queue: queue.Queue[str] = queue.Queue()
+
+                def read_output() -> None:
+                    assert process.stdout is not None
+                    for output_line in process.stdout:
+                        output_queue.put(output_line)
+
+                reader = threading.Thread(target=read_output, name="local-install-output", daemon=True)
+                reader.start()
+                milestone = start_percent
+                while process.poll() is None:
+                    now = time.monotonic()
+                    if now - started > timeout:
+                        process.terminate()
+                        raise LocalServiceError(f"설치 시간이 초과되었습니다. 로그: {log_path}")
+                    while not output_queue.empty():
+                        line = output_queue.get_nowait()
+                        log.write(line)
+                        log.flush()
+                        if overall_range:
+                            lowered = line.lower()
+                            fraction = 0.1
+                            if "resolved" in lowered:
+                                fraction = 0.25
+                            elif "downloaded" in lowered:
+                                fraction = 0.58
+                            elif "prepared" in lowered:
+                                fraction = 0.72
+                            elif "installed" in lowered:
+                                fraction = 0.93
+                            candidate = start_percent + round((end_percent - start_percent) * fraction)
+                            if candidate > milestone:
+                                milestone = candidate
+                                summary = re.sub(r"\x1b\[[0-9;]*m", "", line).strip()
+                                callback(f"전체 설치 {milestone}% · {summary or status}")
+                    time.sleep(0.25)
+                reader.join(timeout=2)
+                while not output_queue.empty():
+                    log.write(output_queue.get_nowait())
+                if process.returncode != 0:
+                    raise LocalServiceError(f"설치 명령이 실패했습니다. 자세한 내용: {log_path}")
+                if overall_range:
+                    callback(f"전체 설치 {end_percent}% · {status} 완료")
+        finally:
+            self._install_process = None
+
+    @staticmethod
+    def _ollama_json(address: str, path: str, payload: dict) -> dict:
+        request = urllib.request.Request(
+            address + path, data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json"}, method="POST",
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=300) as response:
+                result = json.load(response)
+        except urllib.error.HTTPError as error:
+            raise LocalServiceError(f"번역 모델 준비 실패: {error.read(500).decode('utf-8', 'replace')}") from error
+        if not isinstance(result, dict) or result.get("error"):
+            raise LocalServiceError(f"번역 모델 준비 실패: {result.get('error') if isinstance(result, dict) else result}")
+        return result
+
+    def _weights(self, sha256: str) -> Path:
+        return self.ollama_models_dir / "blobs" / f"sha256-{sha256}"
+
+    def has_weights(self, sha256: str = HY_MT_SHA256) -> bool:
+        return self._weights(sha256).is_file()
+
+    def _manifest(self, sha256: str) -> Path:
+        name, tag = LOCAL_MODELS[sha256].name.split(":")
+        return self.ollama_models_dir / "manifests" / "registry.ollama.ai" / "library" / name / tag
+
+    def has_translation_model(self, sha256: str = HY_MT_SHA256) -> bool:
+        try:
+            return self.has_weights(sha256) and sha256 in self._manifest(sha256).read_text(encoding="utf-8")
+        except OSError:
+            return False
+
+    def remove_translation_model(self, sha256: str) -> None:
+        self._manifest(sha256).unlink(missing_ok=True)
+        self._weights(sha256).unlink(missing_ok=True)
+
+    def unpack_ollama(self, archive: Path) -> None:
+        """Replace the program and keep the models beside it."""
+        self.stop_ollama()
+        for path in self.ollama_dir.iterdir():
+            if path != self.ollama_models_dir:
+                shutil.rmtree(path) if path.is_dir() else path.unlink()
+        self._safe_extract(archive, self.ollama_dir)
+
+    def add_translation_model(self, weights: Path | None, sha256: str = HY_MT_SHA256) -> None:
+        """Put checked weights among Ollama's models under our own name and dialogue format.
+
+        ``/api/create`` would write the weights anew, which makes another file
+        than the one that was tested, so the entry is written here. An Ollama
+        on a free port, which disturbs nothing that runs already, then reads
+        it. ``weights`` is None when the file is there already.
+        """
+        chosen, manifest_path = LOCAL_MODELS[sha256], self._manifest(sha256)
+        blobs = self.ollama_models_dir / "blobs"
+        blobs.mkdir(parents=True, exist_ok=True)
+        if weights is not None:
+            os.replace(weights, self._weights(sha256))
+
+        def layer(kind: str, content: bytes) -> dict:
+            digest = hashlib.sha256(content).hexdigest()
+            (blobs / f"sha256-{digest}").write_bytes(content)
+            return {"mediaType": kind, "digest": f"sha256:{digest}", "size": len(content)}
+
+        image = "application/vnd.ollama.image."
+        manifest = {
+            "schemaVersion": 2, "mediaType": "application/vnd.docker.distribution.manifest.v2+json",
+            "config": layer("application/vnd.docker.container.image.v1+json", json.dumps(chosen.config).encode()),
+            "layers": [
+                {"mediaType": image + "model", "digest": f"sha256:{sha256}", "size": self._weights(sha256).stat().st_size},
+                layer(image + "template", chosen.template.encode()), layer(image + "params", json.dumps({"stop": chosen.stops}).encode()),
+            ],
+        }
+        manifest_path.parent.mkdir(parents=True, exist_ok=True)
+        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+        try:
+            self._check_translation_model(chosen)
+        except Exception:
+            manifest_path.unlink(missing_ok=True)
+            raise
+
+    def _check_translation_model(self, chosen: LocalModel) -> None:
+        with socket.socket() as probe:
+            probe.bind(("127.0.0.1", 0))
+            address = f"127.0.0.1:{probe.getsockname()[1]}"
+        process = self._start_process([str(self.ollama_exe), "serve"], "ollama-install.log", {"OLLAMA_HOST": address, "OLLAMA_NOPRUNE": "1"})
+        address = "http://" + address
+        try:
+            self._wait_until_ready(f"{address}/api/tags", process, 60, "Ollama", poll_interval=0.1)
+            installed = self._ollama_json(address, "/api/show", {"model": chosen.name})
+        finally:
+            self._stop_owned_process(process)
+        details = installed.get("details", {})
+        if (installed.get("template", "").strip() != chosen.template
+                or details.get("quantization_level") != chosen.quantization
+                or details.get("family") != "hunyuan-dense"):
+            raise LocalServiceError(f"설치된 {chosen.label} 모델의 대화 형식 또는 양자화를 확인하지 못했습니다.")
+        if chosen.sha256 not in installed.get("modelfile", ""):
+            raise LocalServiceError(f"등록된 {chosen.label} 파일이 검증한 파일과 다릅니다. 모델을 사용하지 않습니다.")
+
+    def _install_uv(self, callback: StatusCallback) -> None:
+        if self.uv_exe.is_file():
+            return
+        archive = fetch(UV, self.downloads_dir, threading.Event(), lambda received: callback(
+            f"전체 설치 {round(12 * received / UV.size)}% · Python 설치 도구 내려받는 중"), patience=60)
+        with tempfile.TemporaryDirectory(dir=self.downloads_dir) as staging:
+            self._safe_extract(archive, Path(staging))
+            shutil.copy2(next(Path(staging).rglob("uv.exe")), self.uv_exe)
+        archive.unlink()
+        callback("전체 설치 18% · Python 설치 도구 준비 완료")
+
+    def install_libretranslate(self, callback: StatusCallback) -> None:
+        if not self._install_lock.acquire(blocking=False):
+            raise LocalServiceError("다른 로컬 엔진을 설치하는 중입니다.")
+        try:
+            self._install_uv(callback)
+            python_exe = self.libre_venv_dir / "Scripts" / "python.exe"
+            if not python_exe.is_file():
+                self._run_install_command(
+                    [str(self.uv_exe), "venv", "--python", "3.12", str(self.libre_venv_dir)],
+                    "libretranslate-install.log",
+                    callback,
+                    "프로그램 전용 Python 3.12 설치 중…",
+                    timeout=1800,
+                    overall_range=(18, 42),
+                )
+            else:
+                callback("전체 설치 42% · 프로그램 전용 Python 3.12 확인 완료")
+            self._run_install_command(
+                [str(self.uv_exe), "pip", "install", "--python", str(python_exe), LIBRETRANSLATE],
+                "libretranslate-install.log",
+                callback,
+                "LibreTranslate 구성 요소 설치 중…",
+                timeout=3600,
+                overall_range=(42, 72),
+            )
+            callback("전체 설치 73% · 한국어·영어·일본어·중국어 모델 준비 시작")
+            self.start_libretranslate(timeout=1200, callback=callback, progress_range=(73, 99))
+            callback("전체 설치 100% · LibreTranslate 설치 완료 · 바로 사용 가능")
+        finally:
+            self._install_lock.release()
+
+    @property
+    def installing(self) -> bool:
+        return self._install_lock.locked()
+
+    def installed_models(self) -> list[str]:
+        """Names of the downloaded Ollama models, read without starting Ollama."""
+        manifests = self.ollama_models_dir / "manifests"
+        names = []
+        for path in sorted(item for item in manifests.rglob("*") if item.is_file()):
+            host, *middle, name, tag = path.relative_to(manifests).parts
+            owner = [] if host == "registry.ollama.ai" else [host]
+            names.append("/".join([*owner, *(part for part in middle if part != "library"), name]) + ":" + tag)
+        return names
+
+    def ollama_version(self) -> str:
+        if not self.ollama_exe.is_file():
+            return ""
+        try:
+            answer = subprocess.run([str(self.ollama_exe), "--version"], env=self._service_environment(), capture_output=True,
+                                    text=True, encoding="utf-8", errors="replace", timeout=10, creationflags=CREATE_NO_WINDOW)
+        except (OSError, subprocess.SubprocessError):
+            return ""
+        found = re.search(r"version is (\S+)", answer.stdout + answer.stderr)
+        return found[1] if found else ""
+
+    def libretranslate_version(self) -> str:
+        found = next((self.libre_venv_dir / "Lib" / "site-packages").glob("libretranslate-*.dist-info"), None)
+        return found.name.split("-")[1].removesuffix(".dist") if found else ""
+
+    def remove(self, service: str) -> None:
+        """Delete an installed service with its models, or the installation leftovers."""
+        if not self._install_lock.acquire(blocking=False):
+            raise LocalServiceError("다른 로컬 엔진을 설치하는 중입니다.")
+        try:
+            if service == "ollama":
+                self.stop_ollama()
+                folders = [self.ollama_dir]
+            elif service == "libretranslate":
+                self.stop_libretranslate()
+                folders = [self.libre_dir, self.uv_dir]  # uv holds the Python that only LibreTranslate uses.
+            elif service == "downloads":
+                folders = [self.downloads_dir]
+            else:
+                raise LocalServiceError(f"지울 수 없는 항목입니다: {service}")
+            for folder in folders:
+                if folder.exists():
+                    shutil.rmtree(folder)
+                folder.mkdir(parents=True)
+        finally:
+            self._install_lock.release()
+
+    def stop(self) -> None:
+        """Stop only what was started for an installation; the engine stops its own services."""
+        for process in (self._install_process, self._ollama_process, self._libre_process):
+            self._stop_owned_process(process)
+        self._ollama_process = self._libre_process = None

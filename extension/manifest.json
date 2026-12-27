@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "FloraTL - 만화 이미지 번역기",
+  "short_name": "FloraTL",
+  "version": "1.0.0",
+  "description": "웹페이지의 이미지 속 글자를 로컬 서버로 번역해 그 자리에 겹쳐 표시합니다.",
+  "icons": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" },
+  "permissions": ["activeTab", "alarms", "scripting", "storage"],
+  "host_permissions": ["<all_urls>", "http://127.0.0.1:8765/*"],
+  "background": { "service_worker": "background.js", "type": "module" },
+  "action": { "default_popup": "popup.html", "default_title": "FloraTL", "default_icon": { "16": "icons/16.png", "32": "icons/32.png" } },
+  "options_page": "options.html",
+  "content_scripts": [{
+    "matches": ["http://*/*", "https://*/*"],
+    "js": ["content.js"],
+    "run_at": "document_idle"
+  }]
+}
