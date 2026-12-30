@@ -1,8 +1,11 @@
 import { api } from './api';
 import { button, currentPage, element } from './dom';
+import { getSettings } from './settings';
 import type { NameCandidate, NameCandidates, NameEntry, WorkContext } from './types';
 
 const SHOWN = 5;
+const LANGUAGES: Record<string, string> = { ko: '한국어', en: '영어', ja: '일본어', zh: '중국어 간체', 'zh-TW': '중국어 번체' };
+const EXAMPLES: Record<string, string> = { ko: '마츠하', en: 'Matsuha', ja: 'エマ', zh: '松叶', 'zh-TW': '松葉' };
 
 /** Names found while translating, to be accepted or dismissed on the spot. */
 export async function mountNameCandidates(root: HTMLElement) {
@@ -16,13 +19,15 @@ export async function mountNameCandidates(root: HTMLElement) {
   let page: { tabId: number; context: WorkContext };
   let found: NameCandidates | null = null;
   let shown = SHOWN;
+  // The spellings belong to the language the page is translated into.
+  let language = 'ko';
   let asked = false;
 
   /** Show the change at once; balloons without the name come from the cache. */
   const translateAgain = () => void chrome.tabs.sendMessage(page.tabId, { type: 'CONTENT_ACTION', action: 'refresh' }).catch(() => undefined);
 
   async function save(entry: NameEntry, done: string, undo?: NameEntry) {
-    await api.saveName(found!.work.id, entry);
+    await api.saveName(found!.work.id, entry, language);
     translateAgain();
     await refresh();
     message.textContent = done;
@@ -40,7 +45,7 @@ export async function mountNameCandidates(root: HTMLElement) {
     title.append(element('strong', name.source_text), element('small', ` ${name.reading ? `(${name.reading}) · ` : ''}${count}번 나옴`));
     const example = element('small', sentence); example.className = 'muted';
     const custom = element('input'); custom.placeholder = '직접 입력'; custom.maxLength = 100;
-    custom.setAttribute('aria-label', `${name.source_text}의 한국어 표기 직접 입력`);
+    custom.setAttribute('aria-label', `${name.source_text}의 ${LANGUAGES[language]} 표기 직접 입력`);
     const choices = element('div'); choices.className = 'chips';
     let chosen = name.target_text;
     const choose = (value: string) => {
@@ -72,10 +77,10 @@ export async function mountNameCandidates(root: HTMLElement) {
   function addByHand() {
     const details = element('details');
     const source = element('input'); source.placeholder = '원문 이름 (예: 松葉)'; source.maxLength = 80;
-    const target = element('input'); target.placeholder = '한국어 이름 (예: 마츠하)'; target.maxLength = 100;
+    const target = element('input'); target.placeholder = `${LANGUAGES[language]} 이름 (예: ${EXAMPLES[language]})`; target.maxLength = 100;
     const add = button('추가', async () => {
       const source_text = source.value.trim(), target_text = target.value.trim();
-      if (!source_text || !target_text) throw Error('원문과 한국어 이름을 모두 입력하세요.');
+      if (!source_text || !target_text) throw Error(`원문과 ${LANGUAGES[language]} 이름을 모두 입력하세요.`);
       if (!found) {
         const work = await api.createWork(page.context.title?.trim() || new URL(page.context.url).hostname);
         await api.bindWork(work.id, page.context);
@@ -100,12 +105,14 @@ export async function mountNameCandidates(root: HTMLElement) {
   }
 
   async function refresh() {
-    found = await api.nameCandidates(page.context);
+    found = await api.nameCandidates(page.context, language);
     render();
   }
 
   /** Ask for spellings of names whose reading is not printed. */
   async function suggest(load_model: boolean) {
+    // The model is only asked for Korean spellings.
+    if (language !== 'ko') return;
     const sources = (found?.names ?? []).filter(name => !name.reading && !name.suggestions?.length).slice(0, 10).map(name => name.source_text);
     if (!sources.length) return;
     const { model_loaded } = await api.suggestNames(found!.work.id, sources, load_model);
@@ -127,6 +134,8 @@ export async function mountNameCandidates(root: HTMLElement) {
   section.append(message);
   try {
     page = await currentPage();
+    const { targetLanguage } = await getSettings();
+    if (targetLanguage in LANGUAGES) language = targetLanguage;
     await refresh();
   } catch (error) {
     hint.textContent = String(error instanceof Error ? error.message : error);

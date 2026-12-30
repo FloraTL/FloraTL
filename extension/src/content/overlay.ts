@@ -6,6 +6,7 @@ import { canvasRevision, clippedRect, drawnRect, imageKey, intersect, isBlank, p
 
 const ATTR = "data-wit-overlay";
 const REGION = "region";
+const COVER = "cover";
 const TOOLBAR = "toolbar";
 const MIN_OVERLAY_FONT_SIZE = 9;
 // Large manga dialogue and sound effects regularly exceed 22px in the
@@ -34,6 +35,8 @@ let translatedView = true;
 /** One translation on the page, pinned to the picture it was read from. */
 interface ShownRegion {
   element: HTMLElement;
+  /** What hides the original lettering. It lies below the text of every balloon, not only of its own. */
+  cover: HTMLElement;
   region: ImageRegion;
   /** Viewport box and scroll position at capture time. */
   box: CaptureRect;
@@ -402,7 +405,7 @@ export function planReplacement(areas: CaptureRect[]): ReplacementPlan {
 }
 
 function forget(items: ShownRegion[]): void {
-  items.forEach(item => item.element.remove());
+  items.forEach(item => { item.element.remove(); item.cover.remove(); });
   shown = shown.filter(item => !items.includes(item));
 }
 
@@ -413,25 +416,26 @@ function followPictures(): void {
   const clips = new Map<Element, CaptureRect | null>();
   for (const item of shown) {
     if (!item.target) continue;
-    const { element, box, scroll, target } = item;
+    const { element, cover, box, scroll, target } = item;
+    const place = (style: Partial<CSSStyleDeclaration>) => [element, cover].forEach(layer => Object.assign(layer.style, style));
     const now = currentBox(item);
     if (!clips.has(target.element)) clips.set(target.element, clippedRect(target.element));
     const clip = now.width > 0 && now.height > 0 ? clips.get(target.element) : null;
     // Not `visibility`: the layers inside reset every inherited property.
-    if (!clip || !intersect(clip, now)) { element.style.clipPath = "inset(100%)"; continue; }
+    if (!clip || !intersect(clip, now)) { place({ clipPath: "inset(100%)" }); continue; }
     // Cut off where the viewer cuts off the picture, not at the edge of the text.
     const whole = target.element.getBoundingClientRect();
     const cut = clip.x > whole.left + 1 || clip.y > whole.top + 1
       || clip.x + clip.width < whole.right - 1 || clip.y + clip.height < whole.bottom - 1;
-    element.style.clipPath = cut ? `inset(${[
+    place({ clipPath: cut ? `inset(${[
       (clip.y - now.y) * box.height / now.height, (now.x + now.width - clip.x - clip.width) * box.width / now.width,
       (now.y + now.height - clip.y - clip.height) * box.height / now.height, (clip.x - now.x) * box.width / now.width,
-    ].map(value => `${value.toFixed(1)}px`).join(" ")})` : "none";
+    ].map(value => `${value.toFixed(1)}px`).join(" ")})` : "none" });
     const moveX = now.x + window.scrollX - box.x - scroll.x, moveY = now.y + window.scrollY - box.y - scroll.y;
     const scaleX = now.width / box.width, scaleY = now.height / box.height;
     const still = Math.abs(moveX) < 0.5 && Math.abs(moveY) < 0.5
       && Math.abs(scaleX - 1) < 0.005 && Math.abs(scaleY - 1) < 0.005;
-    element.style.transform = still ? "none" : `translate(${moveX}px, ${moveY}px) scale(${scaleX}, ${scaleY})`;
+    place({ transform: still ? "none" : `translate(${moveX}px, ${moveY}px) scale(${scaleX}, ${scaleY})` });
   }
   if (!shown.length) clearOverlays();
 }
@@ -596,8 +600,8 @@ const TEXT_OUTLINE = 0.24;
 
 const isColor = (value?: string | null): value is string => /^#[0-9a-f]{6}$/i.test(value ?? "");
 
-/** Put one translation on the page and return it with its box on the screen. */
-function drawRegion(region: ImageRegion, { scaleX, scaleY, viewport }: ShownRegion["capture"]): Pick<ShownRegion, "element" | "box"> {
+/** Put one translation and its cover on the page and return them with their box on the screen. */
+function drawRegion(region: ImageRegion, { scaleX, scaleY, viewport }: ShownRegion["capture"]): Pick<ShownRegion, "element" | "cover" | "box"> {
   const el = document.createElement("div");
   el.setAttribute(ATTR, REGION);
   el.dataset.regionId = region.id;
@@ -639,7 +643,8 @@ function drawRegion(region: ImageRegion, { scaleX, scaleY, viewport }: ShownRegi
     opacity: patch ? "0" : "1",
     border: "0", boxShadow: "none",
     zIndex: "2147483646", pointerEvents: "none", fontFamily: letters().fonts,
-    contain: "layout style"
+    // Transforms start at the element's own corner; see followPictures().
+    contain: "layout style", transformOrigin: "0 0"
   });
   el.dataset.sourceWidth = String(sourceWidth);
   el.dataset.sourceHeight = String(sourceHeight);
@@ -650,14 +655,21 @@ function drawRegion(region: ImageRegion, { scaleX, scaleY, viewport }: ShownRegi
   if (verticalWriting) el.dataset.originalSize = String(originalSize(region, ceiling) * smaller);
   if (region.source_font_size) el.dataset.sourceFontSize = String(region.source_font_size);
 
+  // Drawn on its own, so that no balloon hides the text of the one beside it.
+  const under = document.createElement("div");
+  under.setAttribute(ATTR, COVER);
+  Object.assign(under.style, {
+    all: "initial", position: "absolute", left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px`,
+    display: "block", overflow: "visible", zIndex: "2147483645", pointerEvents: "none", contain: "layout style", transformOrigin: "0 0",
+  });
   if (!patch && backgroundMode === "white") {
     const coverMargin = clamp(Math.min(sourceWidth, sourceHeight) * 0.12, 3, 6);
     const sourceLeft = viewport.scrollX + box.x * scaleX;
     const sourceTop = viewport.scrollY + box.y * scaleY;
-    const cover = document.createElement("div");
-    cover.dataset.witSourceCover = "";
+    const paper = document.createElement("div");
+    paper.dataset.witSourceCover = "";
     const coverRadius = Math.max(3, Math.min(12, Math.min(sourceWidth, sourceHeight) * 0.28));
-    Object.assign(cover.style, {
+    Object.assign(paper.style, {
       position: "absolute",
       left: `${sourceLeft - left - coverMargin}px`,
       top: `${sourceTop - top - coverMargin}px`,
@@ -670,7 +682,7 @@ function drawRegion(region: ImageRegion, { scaleX, scaleY, viewport }: ShownRegi
       boxShadow: "none",
       zIndex: "0",
     });
-    el.appendChild(cover);
+    under.appendChild(paper);
   }
 
   const textLayer = document.createElement("div");
@@ -731,7 +743,7 @@ function drawRegion(region: ImageRegion, { scaleX, scaleY, viewport }: ShownRegi
   textLayer.appendChild(text);
   el.appendChild(textLayer);
   el.title = `번역: ${region.translated_text}`;
-  document.documentElement.appendChild(el);
+  document.documentElement.append(under, el);
   // Balloon lines were measured before they were placed. Fitting them again
   // would shrink nearly all of them, because a font's glyph box is taller
   // than our tight lines, and costs a page layout for every step.
@@ -742,30 +754,30 @@ function drawRegion(region: ImageRegion, { scaleX, scaleY, viewport }: ShownRegi
   }
   // After fitting, which measures upright text.
   if (patch && !balloon && !verticalWriting && isTurned(region)) textLayer.style.transform = `rotate(${region.text_angle}deg)`;
-  // Transforms start at the element's own corner; see followPictures().
-  el.style.transformOrigin = "0 0";
   if (patch) {
     void drawSourcePatch(patch, scaleX, scaleY, left, top, viewport).then(canvas => {
       if (!el.isConnected) return;
-      el.prepend(canvas);
+      under.append(canvas);
       el.dataset.restorationReady = "true";
       el.style.opacity = "1";
     }).catch(error => {
       // Never show translated text over still-visible source lettering.
       console.warn("원문 복원 표시 실패; 원본을 유지합니다.", error);
       el.remove();
+      under.remove();
     });
   }
-  return { element: el, box: { x: left - viewport.scrollX, y: top - viewport.scrollY, width, height } };
+  return { element: el, cover: under, box: { x: left - viewport.scrollX, y: top - viewport.scrollY, width, height } };
 }
 
 /** Draw what is on the page again, after the font was changed. Nothing is translated for it. */
 export function redrawOverlays(): void {
   if (!shown.length) return;
   for (const item of shown) {
-    const old = item.element;
+    const { element, cover } = item;
     Object.assign(item, drawRegion(item.region, item.capture));
-    old.remove();
+    element.remove();
+    cover.remove();
   }
   for (const page of new Set(shown.map(item => item.page))) useCommonSizes(shown.filter(item => item.page === page));
   setOverlayVisibility(translatedView);
@@ -803,9 +815,9 @@ export function showOverlays(
     }
     if (merge && partial) forget(merge.plan.replaced.filter(item => sameLettering(currentBox(item), sourceBox)));
     const target = merge && targetAt(merge.targets, sourceBox);
-    const { element, box } = drawRegion(region, { scaleX, scaleY, viewport });
+    const { element, cover, box } = drawRegion(region, { scaleX, scaleY, viewport });
     const item: ShownRegion = {
-      element, box, region, target, complete: !target || !isCutOff(sourceBox, target),
+      element, cover, box, region, target, complete: !target || !isCutOff(sourceBox, target),
       scroll: { x: viewport.scrollX, y: viewport.scrollY },
       capture: { scaleX, scaleY, viewport }, page: progress,
     };
@@ -846,6 +858,6 @@ export function isTranslatedView(): boolean { return translatedView; }
 export function setOverlayVisibility(visible: boolean): void {
   translatedView = visible;
   if (!visible) document.querySelector(`[${ATTR}="reader"]`)?.remove();
-  document.querySelectorAll<HTMLElement>(`[${ATTR}="${REGION}"]`).forEach(el => el.style.display = visible ? "block" : "none");
+  document.querySelectorAll<HTMLElement>(`[${ATTR}="${REGION}"], [${ATTR}="${COVER}"]`).forEach(el => el.style.display = visible ? "block" : "none");
   updateToolbar(visible);
 }

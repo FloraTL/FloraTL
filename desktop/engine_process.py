@@ -15,7 +15,7 @@ import time
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
-from app_paths import engine_environment, local_dir, logs_dir, share_code
+from app_paths import engine_environment, local_dir, logs_dir, models_dir, share_code
 from win32_process import Event, Job, show_window_of, wait_any
 
 EXIT_RESTART = 75
@@ -44,7 +44,12 @@ def listen(port: int, seconds: float = 3) -> socket.socket:
 
 class Engine:
     def __init__(self, root: Path):
+        root = root.absolute()
         os.environ.update(engine_environment(root))
+        # Paddle cannot open a file whose path has letters such as Korean ones, which the name of
+        # a Windows account may have. It gets a path from here instead, so this folder must stay.
+        os.chdir(root)
+        os.environ["PADDLE_PDX_CACHE_HOME"] = models_dir(Path()).as_posix()
         # Imported here: the window uses this file's exit codes without the server.
         import uvicorn
         from app.main import create_app
@@ -54,6 +59,9 @@ class Engine:
         self.services = LocalServiceManager(root)
         self.application = create_app()
         self.application.state.local_service_manager = self.services
+        # It can be installed while the engine runs, and an older installation does without it.
+        local_ai = self.application.state.services.translators.providers["ollama"]
+        local_ai.has_model, local_ai.own_models = self.services.has_model, self.services.own_model_sizes
         self.application.state.restart_app = self.request_restart
         self.application.state.holds_models = lambda: (
             holds_model_libraries() or self.services.ollama_started or self.services.libretranslate_started)

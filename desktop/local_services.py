@@ -14,13 +14,13 @@ import time
 import urllib.error
 import urllib.request
 import zipfile
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import TYPE_CHECKING, Callable
 
 import psutil
-from app.core.local_model import (
-    DEFAULT_OLLAMA_MODEL, HY_MT_SHA256, LOCAL_MODELS, LocalModel,
-)
+from app.core.local_model import LOCAL_MODELS, LocalModel
 from app_paths import OLLAMA_URL
 from components import Component, fetch
 
@@ -36,7 +36,6 @@ UV = Component(
     sha256="4c4d49d8738847d9b71ba319e49a5688c93eac0fe6204b1df24e98528dddf39a",
 )
 LIBRETRANSLATE = "libretranslate==1.9.6"
-OLLAMA_MODEL = DEFAULT_OLLAMA_MODEL
 
 
 class LocalServiceError(RuntimeError):
@@ -73,6 +72,35 @@ class LocalServiceManager:
             return direct
         found = next(self.ollama_dir.rglob("ollama.exe"), None)
         return found or direct
+
+    def _manifest_of(self, name: str) -> Path:
+        name, tag = name.split(":")
+        # Ollama puts what it registers itself into the second folder and reads both.
+        by_ollama = self.ollama_models_dir / "manifests-v2" / "ollama.com" / "library" / name / tag
+        return by_ollama if by_ollama.is_file() else self.ollama_models_dir / "manifests" / "registry.ollama.ai" / "library" / name / tag
+
+    def _manifests(self) -> list[tuple[Path, Path]]:
+        """Every entry with the folder it is listed in."""
+        folders = [self.ollama_models_dir / name for name in ("manifests", "manifests-v2")]
+        return [(folder, path) for folder in folders for path in sorted(folder.rglob("*")) if path.is_file()]
+
+    def has_model(self, name: str) -> bool:
+        return self._manifest_of(name).is_file()
+
+    @property
+    def _own_models_path(self) -> Path:
+        return self.ollama_models_dir / "own-models.json"
+
+    def own_models(self) -> dict[str, dict]:
+        """What is known about the models that the user brought."""
+        try:
+            known = json.loads(self._own_models_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return {}
+        return {name: about for name, about in known.items() if self.has_model(name)}
+
+    def own_model_sizes(self) -> dict[str, int]:
+        return {name: about["bytes"] for name, about in self.own_models().items()}
 
     @property
     def ollama_started(self) -> bool:
@@ -473,32 +501,101 @@ class LocalServiceInstaller(LocalServiceManager):
     def _weights(self, sha256: str) -> Path:
         return self.ollama_models_dir / "blobs" / f"sha256-{sha256}"
 
-    def has_weights(self, sha256: str = HY_MT_SHA256) -> bool:
+    def has_weights(self, sha256: str) -> bool:
         return self._weights(sha256).is_file()
 
     def _manifest(self, sha256: str) -> Path:
-        name, tag = LOCAL_MODELS[sha256].name.split(":")
-        return self.ollama_models_dir / "manifests" / "registry.ollama.ai" / "library" / name / tag
+        return self._manifest_of(LOCAL_MODELS[sha256].name)
 
-    def has_translation_model(self, sha256: str = HY_MT_SHA256) -> bool:
+    def has_translation_model(self, sha256: str) -> bool:
         try:
             return self.has_weights(sha256) and sha256 in self._manifest(sha256).read_text(encoding="utf-8")
         except OSError:
             return False
 
     def remove_translation_model(self, sha256: str) -> None:
+        """Delete the weights and every name they have."""
+        self._delete_weights(sha256)
         self._manifest(sha256).unlink(missing_ok=True)
-        self._weights(sha256).unlink(missing_ok=True)
+        for _, path in self._manifests():
+            if sha256 in path.read_text(encoding="utf-8", errors="replace"):
+                path.unlink()
+
+    def add_own_model(self, weights: Path | None, sha256: str, name: str, about: dict) -> None:
+        """Let Ollama find out the dialogue format of a file and see that the model answers."""
+        blobs = self.ollama_models_dir / "blobs"
+        blobs.mkdir(parents=True, exist_ok=True)
+        if weights is not None:
+            os.replace(weights, self._weights(sha256))
+        try:
+            with self._ollama_for_setup() as address:
+                self._ollama_json(address, "/api/create", {"model": name, "files": {"model.gguf": f"sha256:{sha256}"}, "stream": False})
+                # On the processor, because a page may be using the graphics card.
+                self._ollama_json(address, "/api/generate", {
+                    "model": name, "prompt": "Hello", "stream": False, "keep_alive": 0, "options": {"num_gpu": 0, "num_ctx": 512, "num_predict": 4}})
+            if sha256 not in self._manifest_of(name).read_text(encoding="utf-8"):
+                raise LocalServiceError("등록된 모델이 받은 파일과 다릅니다. 모델을 사용하지 않습니다.")
+        except Exception:
+            self._forget_manifest(name, {sha256})
+            raise
+        self._remember_own({**self.own_models(), name: about})
+
+    def _remember_own(self, models: dict[str, dict]) -> None:
+        temporary = self._own_models_path.with_suffix(".tmp")
+        temporary.write_text(json.dumps(models, ensure_ascii=False), encoding="utf-8")
+        os.replace(temporary, self._own_models_path)
+
+    def remove_own_model(self, name: str) -> None:
+        """Delete a model that the user brought. A file that another model uses too stays."""
+        self.stop_ollama()
+        self._forget_manifest(name, set())
+        self._remember_own(self.own_models())
+
+    def _forget_manifest(self, name: str, digests: set[str]) -> None:
+        """Delete an entry, its files and ``digests``, except what another entry uses."""
+        manifest = self._manifest_of(name)
+        if manifest.is_file():
+            digests = digests | set(re.findall(r"sha256:([0-9a-f]{64})", manifest.read_text(encoding="utf-8")))
+            manifest.unlink()
+        manifests = [path.read_text(encoding="utf-8", errors="replace") for _, path in self._manifests()]
+        for digest in digests:
+            if not any(digest in manifest for manifest in manifests):
+                self._delete_weights(digest)
+
+    def _delete_weights(self, sha256: str) -> None:
+        """A model that is loaded is ended first."""
+        for attempt in range(5):
+            self.stop_ollama()
+            try:
+                self._weights(sha256).unlink(missing_ok=True)
+                break
+            except PermissionError:  # Windows frees the files of an ended program a moment later.
+                if attempt == 4:
+                    raise
+                time.sleep(0.5)
 
     def unpack_ollama(self, archive: Path) -> None:
-        """Replace the program and keep the models beside it."""
-        self.stop_ollama()
-        for path in self.ollama_dir.iterdir():
-            if path != self.ollama_models_dir:
-                shutil.rmtree(path) if path.is_dir() else path.unlink()
-        self._safe_extract(archive, self.ollama_dir)
+        """Replace the program and keep the models beside it. The old one works until the new one is unpacked."""
+        fresh = self.services_dir / "ollama-new"
+        if fresh.exists():
+            shutil.rmtree(fresh)
+        self._safe_extract(archive, fresh)
+        for attempt in range(5):
+            self.stop_ollama()
+            try:
+                for path in self.ollama_dir.iterdir():
+                    if path != self.ollama_models_dir:
+                        shutil.rmtree(path) if path.is_dir() else path.unlink()
+                break
+            except PermissionError:  # Windows frees the files of an ended program a moment later.
+                if attempt == 4:
+                    raise
+                time.sleep(0.5)
+        for path in fresh.iterdir():
+            os.replace(path, self.ollama_dir / path.name)
+        fresh.rmdir()
 
-    def add_translation_model(self, weights: Path | None, sha256: str = HY_MT_SHA256) -> None:
+    def add_translation_model(self, weights: Path | None, sha256: str) -> None:
         """Put checked weights among Ollama's models under our own name and dialogue format.
 
         ``/api/create`` would write the weights anew, which makes another file
@@ -523,7 +620,9 @@ class LocalServiceInstaller(LocalServiceManager):
             "config": layer("application/vnd.docker.container.image.v1+json", json.dumps(chosen.config).encode()),
             "layers": [
                 {"mediaType": image + "model", "digest": f"sha256:{sha256}", "size": self._weights(sha256).stat().st_size},
-                layer(image + "template", chosen.template.encode()), layer(image + "params", json.dumps({"stop": chosen.stops}).encode()),
+                # A model asked with a finished prompt has no template; Ollama then shows the one in the file.
+                *([layer(image + "template", chosen.template.encode())] if chosen.template else []),
+                layer(image + "params", json.dumps({"stop": chosen.stops}).encode()),
             ],
         }
         manifest_path.parent.mkdir(parents=True, exist_ok=True)
@@ -534,7 +633,9 @@ class LocalServiceInstaller(LocalServiceManager):
             manifest_path.unlink(missing_ok=True)
             raise
 
-    def _check_translation_model(self, chosen: LocalModel) -> None:
+    @contextmanager
+    def _ollama_for_setup(self) -> Iterator[str]:
+        """An Ollama on a free port, which disturbs nothing that runs already."""
         with socket.socket() as probe:
             probe.bind(("127.0.0.1", 0))
             address = f"127.0.0.1:{probe.getsockname()[1]}"
@@ -542,13 +643,17 @@ class LocalServiceInstaller(LocalServiceManager):
         address = "http://" + address
         try:
             self._wait_until_ready(f"{address}/api/tags", process, 60, "Ollama", poll_interval=0.1)
-            installed = self._ollama_json(address, "/api/show", {"model": chosen.name})
+            yield address
         finally:
             self._stop_owned_process(process)
+
+    def _check_translation_model(self, chosen: LocalModel) -> None:
+        with self._ollama_for_setup() as address:
+            installed = self._ollama_json(address, "/api/show", {"model": chosen.name})
         details = installed.get("details", {})
-        if (installed.get("template", "").strip() != chosen.template
+        if ((chosen.template and installed.get("template", "").strip() != chosen.template)
                 or details.get("quantization_level") != chosen.quantization
-                or details.get("family") != "hunyuan-dense"):
+                or details.get("family") != chosen.config["model_family"]):
             raise LocalServiceError(f"설치된 {chosen.label} 모델의 대화 형식 또는 양자화를 확인하지 못했습니다.")
         if chosen.sha256 not in installed.get("modelfile", ""):
             raise LocalServiceError(f"등록된 {chosen.label} 파일이 검증한 파일과 다릅니다. 모델을 사용하지 않습니다.")
@@ -601,11 +706,10 @@ class LocalServiceInstaller(LocalServiceManager):
 
     def installed_models(self) -> list[str]:
         """Names of the downloaded Ollama models, read without starting Ollama."""
-        manifests = self.ollama_models_dir / "manifests"
         names = []
-        for path in sorted(item for item in manifests.rglob("*") if item.is_file()):
-            host, *middle, name, tag = path.relative_to(manifests).parts
-            owner = [] if host == "registry.ollama.ai" else [host]
+        for folder, path in self._manifests():
+            host, *middle, name, tag = path.relative_to(folder).parts
+            owner = [] if host in ("registry.ollama.ai", "ollama.com") else [host]
             names.append("/".join([*owner, *(part for part in middle if part != "library"), name]) + ":" + tag)
         return names
 

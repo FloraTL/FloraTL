@@ -38,10 +38,11 @@ from app.ocr.partial_page import PartialPage
 from app.ocr.preprocessing import load_and_validate_image
 from app.translators.base import LANGUAGES
 from app.translators.manager import local_fallbacks
+from app.translators.ollama import OllamaProvider
 
 
 # Also the version of the extension that the program puts on the disk.
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 router = APIRouter()
 PICTURES = TypeAdapter(list[Box])
 logger = logging.getLogger(__name__)
@@ -93,8 +94,10 @@ async def translation_model_loaded(request: Request) -> bool:
     return await services(request).translators.providers["ollama"].is_loaded()
 
 
-async def make_room_for_ocr(request: Request, ocr_model: str) -> bool:
+async def make_room_for_ocr(request: Request, ocr_model: str, model: str = "") -> bool:
     """Free the translation model when OCR would push it out of GPU memory.
+
+    ``model`` is the translation model this page will probably need.
 
     Returns whether the translation model may load while OCR runs.
     """
@@ -110,28 +113,36 @@ async def make_room_for_ocr(request: Request, ocr_model: str) -> bool:
         if not warm_models.fits(free, needed - warm_models.OCR_PEAK_MIB + warm_models.OCR_MINIMUM_MIB):
             await services(request).translators.providers["ollama"].unload_model()
         return False
-    return warm_models.fits(free, needed + warm_models.translation_model_mib(services(request).settings.ollama_model))
+    return warm_models.fits(free, needed + model_mib(request, model or services(request).settings.ollama_model))
 
 
-async def make_room_for_translation(request: Request, ocr_model: str) -> None:
+def model_mib(request: Request, name: str) -> int:
+    known = getattr(services(request).translators.providers["ollama"], "alone", {}).get(name)
+    return getattr(known, "mib", None) or warm_models.translation_model_mib(name)
+
+
+async def make_room_for_translation(request: Request, ocr_model: str, wanted: OllamaProvider | None = None) -> None:
     ocr_manager = services(request).ocr_manager
     if not ocr_manager.uses_gpu:
         return
     await ocr_manager.release_gpu_cache()
     if services(request).jobs.active_count > 1:
         return
-    needed = 0 if await translation_model_loaded(request) else warm_models.translation_model_mib(services(request).settings.ollama_model)
+    if wanted is not None:
+        await services(request).translators.providers["ollama"].keep_only(wanted)
+    model = wanted.model_name if wanted is not None else services(request).settings.ollama_model
+    needed = 0 if await translation_model_loaded(request) else model_mib(request, model)
     if not warm_models.fits(await warm_models.free_gpu_mib(), needed):
         await ocr_manager.unload(ocr_model)
 
 
-async def can_restore_on_gpu(request: Request, provider: str) -> bool:
+async def can_restore_on_gpu(request: Request, provider: str, model: str = "") -> bool:
     """Whether the restoration model fits beside the others, one of which may still have to be loaded."""
     if not (services(request).ocr_manager.device or "").startswith("gpu"):
         return False
     needed = GPU_MIB
     if provider == "ollama" and not await translation_model_loaded(request):
-        needed += warm_models.translation_model_mib(services(request).settings.ollama_model)
+        needed += model_mib(request, model or services(request).settings.ollama_model)
     return warm_models.fits(await warm_models.free_gpu_mib(), needed)
 
 
@@ -192,6 +203,9 @@ async def provider_statuses(request: Request):
     manager = getattr(request.app.state, "local_service_manager", None)
     if manager is not None:
         for index, status in enumerate(statuses):
+            if status.provider_id == "ollama" and status.status == "not_running" and manager.ollama_exe.is_file() and not services(request).translators.providers["ollama"].has_any_model:
+                statuses[index] = status.model_copy(update={"status": "missing_model", "message": "번역 모델이 없음"})
+                continue
             installed = (
                 status.provider_id == "libretranslate" and manager.libre_exe.is_file()
             ) or (
@@ -437,6 +451,8 @@ async def translate_page(
     ollama_used = False
     ollama_prepare_task: asyncio.Task | None = None
     load_during_ocr = False
+    ollama = services(request).translators.providers["ollama"]
+    local_model = ollama.expected(source_language, target_language)
     prepare_task: asyncio.Task | None = None
     try:
         if hasattr(services(request).translators.providers[provider], "prepare"):
@@ -462,12 +478,12 @@ async def translate_page(
                 if load_during_ocr:
                     # Reading the model from disk dominates a cold start, so
                     # overlap it with OCR when both fit on the GPU.
-                    await services(request).translators.providers["ollama"].prepare_model()
+                    await local_model.prepare_model()
 
             # Do not wait for the Ollama process' cold start before beginning
             # OCR. On smaller GPUs only the server startup overlaps, because
             # loading both neural models at once makes each slower.
-            load_during_ocr = keeps_models_warm(request) and await make_room_for_ocr(request, selected_model)
+            load_during_ocr = keeps_models_warm(request) and await make_room_for_ocr(request, selected_model, local_model.model_name)
             ollama_prepare_task = asyncio.create_task(start_ollama_while_ocr_runs())
         ocr_task = asyncio.create_task(
             services(request).ocr_detector.detect(data, loaded_image, selected_model, source_language, options, fresh=fresh)
@@ -485,6 +501,8 @@ async def translate_page(
             without_background, regions, loaded_image, str(services(request).preferences.reading["backgroundText"]))
         regions = await asyncio.to_thread(without_abbreviations, regions, loaded_image)
         regions = await asyncio.to_thread(in_reading_order, regions, loaded_image, reading_direction, pictures)
+        if regions:
+            local_model = ollama.for_page([region.source_text for region in regions], source_language, target_language)
         # OCR and the translation model share an 8GB GPU. Keeping Paddle's model and
         # allocator cache resident makes Ollama offload layers to the CPU and
         # cuts translation throughput by roughly 3-4x. OCR regions are plain
@@ -496,7 +514,7 @@ async def translate_page(
                     # Judge free memory once the overlapping load has finished.
                     await asyncio.wait({ollama_prepare_task})
                 if provider == "ollama":
-                    await make_room_for_translation(request, selected_model)
+                    await make_room_for_translation(request, selected_model, local_model)
         elif ocr_manager.device and ocr_manager.device.startswith("gpu"):
             await ocr_manager.unload(selected_model)
         items = [TranslationItem(id=region.id, text=region.source_text) for region in regions]
@@ -512,7 +530,7 @@ async def translate_page(
         restore = partial_function(prepare_image_regions, redraw=redraw)
         on_text = None
         if items:
-            use_graphics_card(await can_restore_on_gpu(request, provider))
+            use_graphics_card(await can_restore_on_gpu(request, provider, local_model.model_name))
             fully_cached = not fresh and await services(request).translators.is_fully_cached(
                 provider,
                 items,

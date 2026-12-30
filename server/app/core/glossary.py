@@ -12,12 +12,18 @@ from urllib.parse import urlsplit, urlunsplit
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
-from app.core.kana import hiragana, kana_to_hangul, katakana, spellings, unvoiced
-from app.core.names import find_names, is_called, latin_names_in, names_in
+from app.core.kana import hiragana, kana_to_hangul, katakana, romaji, spellings, unvoiced
+from app.core.names import find_names, is_called, is_kanji, latin_names_in, names_in
+from app.core.reading_settings import TARGET_LANGUAGES
 from app.core.work_titles import short_titles, title_key
 
 AUTOMATIC_WORKS = 200
-TABLES = {'works': 'id', 'bindings': 'work_id', 'names': 'work_id', 'sightings': 'work_id'}
+TABLES = {'works': 'id', 'bindings': 'work_id', 'names': 'work_id', 'sightings': 'work_id', 'spellings': 'work_id'}
+# The names table holds the Korean spelling, which readings can propose by
+# themselves. The other languages have a table of their own, so that an earlier
+# version still opens the file, and hold only what the user decided.
+KOREAN = 'ko'
+OTHER_LANGUAGES = tuple(language for language in TARGET_LANGUAGES if language != KOREAN)
 # Of two decisions about one name, the stronger one stays.
 STRENGTH = {'candidate': 0, 'rejected': 1, 'confirmed': 2}
 
@@ -62,7 +68,7 @@ class NameEntry(BaseModel):
     @model_validator(mode='after')
     def valid_entry(self):
         if not self.source_text or (self.status == 'confirmed' and not self.target_text):
-            raise ValueError('확정할 인명에는 원문과 한국어 표기가 필요합니다.')
+            raise ValueError('확정할 인명에는 원문과 번역할 표기가 필요합니다.')
         return self
 
     @field_validator('source_text', 'target_text', 'reading')
@@ -145,6 +151,7 @@ class NameGlossaryStore:
                     CREATE TABLE IF NOT EXISTS names(work_id TEXT NOT NULL REFERENCES works(id) ON DELETE CASCADE, source TEXT NOT NULL, payload TEXT NOT NULL, PRIMARY KEY(work_id, source));
                     CREATE TABLE IF NOT EXISTS sightings(work_id TEXT NOT NULL REFERENCES works(id) ON DELETE CASCADE, source TEXT NOT NULL, place TEXT NOT NULL, reading TEXT NOT NULL, confidence REAL NOT NULL, sentence TEXT NOT NULL DEFAULT '', PRIMARY KEY(work_id, source, place, reading));
                     CREATE TABLE IF NOT EXISTS different_works(key TEXT PRIMARY KEY);
+                    CREATE TABLE IF NOT EXISTS spellings(work_id TEXT NOT NULL REFERENCES works(id) ON DELETE CASCADE, source TEXT NOT NULL, language TEXT NOT NULL, text TEXT NOT NULL, PRIMARY KEY(work_id, source, language));
                 ''')
                 self._upgrade(db)
                 yield db
@@ -167,7 +174,7 @@ class NameGlossaryStore:
         with self.db() as db:
             return [dict(row) for row in db.execute('SELECT * FROM works ORDER BY title')]
 
-    def recent(self, limit):
+    def recent(self, limit, language=KOREAN):
         """The works translated last, with how many names each has."""
         with self.db() as db:
             works = [dict(row) for row in db.execute('''
@@ -175,6 +182,10 @@ class NameGlossaryStore:
                     (SELECT COUNT(*) FROM names WHERE work_id=works.id AND json_extract(payload, '$.status')='confirmed') AS confirmed,
                     (SELECT COUNT(*) FROM names WHERE work_id=works.id AND json_extract(payload, '$.status')='candidate') AS candidates
                 FROM works ORDER BY used_at DESC, rowid DESC''')]
+            if language != KOREAN:
+                for work in works:
+                    statuses = [entry['status'] for entry in self._in_language(db, self._get(db, work['id']), language)]
+                    work['confirmed'], work['candidates'] = statuses.count('confirmed'), statuses.count('candidate')
             addresses: dict[str, list[str]] = {}
             for key, work_id in db.execute('SELECT key, work_id FROM bindings'):
                 addresses.setdefault(work_id, []).append(key)
@@ -252,7 +263,7 @@ class NameGlossaryStore:
             if not row:
                 continue
             sources = [r[0] for r in db.execute('SELECT DISTINCT source FROM sightings WHERE work_id=?', (row[0],))]
-            for table in ('names', 'sightings', 'bindings'):
+            for table in ('names', 'spellings', 'sightings', 'bindings'):
                 db.execute(f'UPDATE OR IGNORE {table} SET work_id=? WHERE work_id=?', (work_id, row[0]))
             db.execute('DELETE FROM works WHERE id=?', (row[0],))
             for source in sources:
@@ -269,18 +280,47 @@ class NameGlossaryStore:
                 return self._get(db, row[0])
         return None
 
-    def save(self, work_id, entry: NameEntry):
+    @staticmethod
+    def _in_language(db, work, language):
+        """The names of a work with what was decided for this language.
+
+        A name nobody spelled in it waits for that, whatever its Korean spelling
+        is. An empty spelling says that it is no name.
+        """
+        if language == KOREAN:
+            return work['entries']
+        decided = dict(db.execute('SELECT source, text FROM spellings WHERE work_id=? AND language=?', (work['id'], language)))
+        entries = []
+        for entry in work['entries']:
+            text = decided.get(entry['source_text'])
+            status = 'confirmed' if text else 'rejected' if text == '' or entry['status'] == 'rejected' else 'candidate'
+            entries.append({**entry, 'target_text': text or '', 'status': status, 'locked': bool(text), 'suggestions': []})
+        return entries
+
+    def save(self, work_id, entry: NameEntry, language=KOREAN):
         # Undoing an earlier change would lose this one.
         self._before = None
         with self.db() as db:
             self._get(db, work_id)
-            self._put(db, work_id, [entry])
+            self._put(db, work_id, [entry], language)
         return self.get(work_id)
 
     @staticmethod
-    def _put(db, work_id, entries):
+    def _put(db, work_id, entries, language=KOREAN):
+        if language != KOREAN and language not in OTHER_LANGUAGES:
+            raise ValueError('지원하지 않는 언어입니다.')
         for entry in entries:
-            db.execute('INSERT OR REPLACE INTO names VALUES (?,?,?)', (work_id, entry.source_text, json.dumps(entry.model_dump(), ensure_ascii=False)))
+            if language == KOREAN:
+                db.execute('INSERT OR REPLACE INTO names VALUES (?,?,?)', (work_id, entry.source_text, json.dumps(entry.model_dump(), ensure_ascii=False)))
+                continue
+            # The Korean spelling stays as it is.
+            blank = NameEntry(source_text=entry.source_text, status='candidate', locked=False, confidence=0)
+            db.execute('INSERT OR IGNORE INTO names VALUES (?,?,?)', (work_id, entry.source_text, json.dumps(blank.model_dump(), ensure_ascii=False)))
+            if entry.status == 'candidate':
+                db.execute('DELETE FROM spellings WHERE work_id=? AND source=? AND language=?', (work_id, entry.source_text, language))
+            else:
+                db.execute('INSERT OR REPLACE INTO spellings VALUES (?,?,?,?)',
+                           (work_id, entry.source_text, language, entry.target_text if entry.status == 'confirmed' else ''))
         db.execute('UPDATE works SET revision=revision+1 WHERE id=?', (work_id,))
 
     # What the window changes. Each change can be taken back until the next one.
@@ -312,13 +352,13 @@ class NameGlossaryStore:
             db.executemany('INSERT INTO different_works VALUES (?)', before['different'])
         self._before, self.changed_at = None, time.time()
 
-    def change(self, work_id, title='', entries=(), disconnect=''):
+    def change(self, work_id, title='', entries=(), disconnect='', language=KOREAN):
         """Rename a work, decide on several of its names or take an address from it."""
         with self._undoable(work_id) as db:
             if title:
                 db.execute('UPDATE works SET title=?, automatic=0 WHERE id=?', (title, work_id))
             if entries:
-                self._put(db, work_id, entries)
+                self._put(db, work_id, entries, language)
             if disconnect:
                 db.execute('DELETE FROM bindings WHERE key=? AND work_id=?', (disconnect, work_id))
 
@@ -337,8 +377,11 @@ class NameGlossaryStore:
         with self._undoable(work_id) as db:
             db.executemany('INSERT OR IGNORE INTO different_works VALUES (?)', [(key,) for key in self._title_keys(self._get(db, work_id))])
 
-    def merge(self, work_id, into, spellings=None):
-        """Move everything of one work into another. ``spellings`` settles names confirmed differently in both."""
+    def merge(self, work_id, into, spellings=None, language=KOREAN):
+        """Move everything of one work into another.
+
+        ``spellings`` settles names confirmed differently in both, in this language.
+        """
         if work_id == into:
             raise ValueError('같은 작품끼리는 합칠 수 없습니다.')
         with self._undoable(work_id, into) as db:
@@ -350,10 +393,16 @@ class NameGlossaryStore:
                 other = there.get(source)
                 if other is None or STRENGTH[entry['status']] > STRENGTH[other['status']]:
                     changed.append(NameEntry(**entry))
-                elif entry['status'] == other['status'] == 'confirmed' and (spellings or {}).get(source) == entry['target_text']:
+                elif language == KOREAN and entry['status'] == other['status'] == 'confirmed' and (spellings or {}).get(source) == entry['target_text']:
                     changed.append(NameEntry(**entry))
             self._put(db, into, changed)
-            for table in ('sightings', 'bindings'):
+            for row in db.execute('SELECT * FROM spellings WHERE work_id=?', (work_id,)).fetchall():
+                there = db.execute('SELECT text FROM spellings WHERE work_id=? AND source=? AND language=?', (into, row['source'], row['language'])).fetchone()
+                picked = row['language'] == language and (spellings or {}).get(row['source']) == row['text']
+                # As above, a spelling is worth more than the decision that it is no name.
+                if there and row['text'] and (picked or not there['text']):
+                    db.execute('DELETE FROM spellings WHERE work_id=? AND source=? AND language=?', (into, row['source'], row['language']))
+            for table in ('sightings', 'bindings', 'spellings'):
                 db.execute(f'UPDATE OR IGNORE {table} SET work_id=? WHERE work_id=?', (into, work_id))
             # The next chapter has a new address but the same title.
             for work in (old, kept):
@@ -451,27 +500,37 @@ class NameGlossaryStore:
             AND NOT EXISTS (SELECT 1 FROM bindings WHERE work_id=works.id AND key LIKE 'title:%')
             AND NOT EXISTS (SELECT 1 FROM names WHERE work_id=works.id AND json_extract(payload, '$.status')<>'candidate')''', (AUTOMATIC_WORKS,))
 
-    def candidates(self, context):
+    def candidates(self, context, language=KOREAN):
         """Names waiting for the user's choice on this page, most frequent first."""
         with self.db() as db:
             work = self._resolve(db, context)
-            return work and self._described(db, work, {'candidate'})
+            return work and self._described(db, work, {'candidate'}, language)
 
-    def names(self, work_id):
+    def names(self, work_id, language=KOREAN):
         """Every name of a work as the window shows it, most frequent first."""
         with self.db() as db:
-            return self._described(db, self._get(db, work_id), STRENGTH)
+            return self._described(db, self._get(db, work_id), STRENGTH, language)
 
     @staticmethod
-    def _described(db, work, statuses):
+    def _options(entry, language):
+        """Spellings to choose from. Nothing but Korean is ever used without that choice."""
+        readings = entry['conflicts'] or [entry['reading'] or entry['source_text']]
+        if language == KOREAN:
+            return [spelling for reading in readings for spelling in spellings(reading)] + entry.get('suggestions', [])
+        if language == 'en':
+            return [spelling for reading in readings for spelling in romaji(reading)]
+        return [entry['source_text']] if language in ('zh', 'zh-TW') and is_kanji(entry['source_text']) else []
+
+    def _described(self, db, work, statuses, language):
         seen = {row['source']: row for row in db.execute(
             'SELECT source, COUNT(DISTINCT place) AS count, MAX(sentence) AS sentence FROM sightings WHERE work_id=? GROUP BY source', (work['id'],))}
         names = []
-        for entry in work.pop('entries'):
+        entries = self._in_language(db, work, language)
+        del work['entries']
+        for entry in entries:
             if entry['status'] not in statuses:
                 continue
-            readings = entry['conflicts'] or [entry['reading'] or entry['source_text']]
-            options = [spelling for reading in readings for spelling in spellings(reading)] + entry.get('suggestions', [])
+            options = self._options(entry, language)
             row = seen.get(entry['source_text'])
             names.append({**entry, 'options': list(dict.fromkeys(options))[:5],
                           'count': row['count'] if row else 0, 'sentence': row['sentence'] if row else ''})
@@ -490,9 +549,12 @@ class NameGlossaryStore:
         """Add the names in each text. With ``only_page``, names nobody confirmed
         count only as far as that page itself shows how they are read."""
         work = self.get(work_id) if work_id else self.resolve(context or WorkContext())
-        if not work or target != 'ko':
+        if not work or target not in (KOREAN, *OTHER_LANGUAGES):
             return items
-        if only_page:
+        if target != KOREAN:
+            with self.db() as db:
+                work['entries'] = self._in_language(db, work, target)
+        elif only_page:
             with self.db() as db:
                 work['entries'] = [
                     entry if entry['status'] != 'candidate' else self._voted(db, work['id'], entry['source_text'], only_page).model_dump()
@@ -533,8 +595,25 @@ class NameGlossaryStore:
 
     def export(self, work_id=None):
         works = [self.get(work_id)] if work_id else [self.get(w['id']) for w in self.list()]
+        others: dict[str, dict[str, dict[str, str]]] = {}
+        with self.db() as db:
+            for row in db.execute('SELECT * FROM spellings ORDER BY language, source'):
+                others.setdefault(row['work_id'], {}).setdefault(row['language'], {})[row['source']] = row['text']
         # Addresses would tell whoever gets the file what was read where.
-        return {'format': 1, 'works': [{'title': work['title'], 'target_language': 'ko', 'entries': work['entries']} for work in works]}
+        return {'format': 1, 'works': [{'title': work['title'], 'target_language': KOREAN, 'entries': work['entries'],
+                                        **({'spellings': others[work['id']]} if work['id'] in others else {})} for work in works]}
+
+    @staticmethod
+    def _imported_spellings(languages, known):
+        if not isinstance(languages, dict) or not all(isinstance(texts, dict) for texts in languages.values()):
+            raise ValueError('지원하지 않는 사전 파일입니다.')
+        found = []
+        for language in set(languages) & set(OTHER_LANGUAGES):
+            for source, text in languages[language].items():
+                if source in known:
+                    entry = NameEntry(source_text=source, target_text=text, status='confirmed' if text else 'rejected')
+                    found.append((source, language, entry.target_text))
+        return found
 
     def import_data(self, payload):
         # Validate everything before writing. Imports get fresh identities and
@@ -546,16 +625,18 @@ class NameGlossaryStore:
             title = str(work.get('title', '')).strip()
             if not title or len(title) > 300 or len(work.get('entries', [])) > 5000:
                 raise ValueError('작품명 또는 항목 수가 올바르지 않습니다.')
-            validated.append((title, [NameEntry.model_validate(e) for e in work.get('entries', [])]))
+            entries = [NameEntry.model_validate(e) for e in work.get('entries', [])]
+            validated.append((title, entries, self._imported_spellings(work.get('spellings') or {}, {entry.source_text for entry in entries})))
         ids = []
         with self.db() as db:
-            for title, entries in validated:
+            for title, entries, others in validated:
                 wid = 'work-' + uuid.uuid4().hex
                 db.execute('INSERT INTO works(id,title,revision) VALUES (?,?,1)', (wid, title))
                 for entry in entries:
                     db.execute('INSERT INTO names VALUES (?,?,?)', (wid, entry.source_text, json.dumps(entry.model_dump(), ensure_ascii=False)))
                     for reading in set(entry.conflicts + ([entry.reading] if entry.reading else [])):
                         db.execute('INSERT OR IGNORE INTO sightings VALUES (?,?,?,?,?,?)', (wid, entry.source_text, 'imported', reading, .6, ''))
+                db.executemany('INSERT INTO spellings VALUES (?,?,?,?)', [(wid, *other) for other in others])
                 ids.append(wid)
         nothing = {table: [] for table in TABLES}
         with self.db() as db:

@@ -44,7 +44,8 @@ async def state(request: Request):
 
 @router.get("/works")
 async def recent_works(request: Request, limit: int = 3):
-    return await asyncio.to_thread(request.app.state.services.glossary.recent, max(1, min(limit, 5000)))
+    services = request.app.state.services
+    return await asyncio.to_thread(services.glossary.recent, max(1, min(limit, 5000)), services.preferences.reading["targetLanguage"])
 
 
 @router.post("/open")

@@ -123,6 +123,7 @@ input[type=range]{accent-color:var(--leaf);width:220px;height:44px;cursor:pointe
 
 /* 글꼴: 왼쪽은 미리보기, 오른쪽은 글꼴 목록 */
 .fonts{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:26px;align-items:start}
+.own{margin-top:8px}.own .field{flex:1;min-width:240px}
 .try{position:sticky;top:0;display:grid;gap:14px}.try svg{width:100%;display:block;border:3px solid #111}.try input[type=range]{flex:1}
 .try foreignObject div{height:100%;display:flex;align-items:center;justify-content:center;text-align:center;color:#111;line-height:1.15;white-space:pre-line;font-synthesis:none}
 .try input[type=checkbox]{width:20px;height:20px;accent-color:var(--leaf);margin:0}
@@ -132,3 +133,4 @@ input[type=range]{accent-color:var(--leaf);width:220px;height:44px;cursor:pointe
 
 @media(max-width:820px){.stage{gap:24px;padding-inline:20px}.bloom svg{width:230px;height:230px}.garden.on{background:radial-gradient(circle at 135px 190px,#ffd48a73 0,#ffd48a26 190px,transparent 340px)}.garden h1{font-size:34px}.sheets{padding-inline:16px;gap:10px}.sheet{width:220px;grid-template-columns:64px 1fr}.sheet svg{width:64px}.sheet b{font-size:15px}main{padding:20px 18px 40px}.split{grid-template-columns:minmax(0,1fr);gap:16px}.works{grid-auto-flow:column;grid-auto-columns:minmax(120px,max-content);overflow-x:auto;padding:0 0 6px}.work{max-width:240px}.work-page{padding:0;border:0}.fonts{grid-template-columns:minmax(0,1fr)}.try{position:static}.try svg{max-width:360px}nav{gap:0;padding-inline:8px}nav button{padding:8px 7px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.item.sub { padding-left: 36px; }

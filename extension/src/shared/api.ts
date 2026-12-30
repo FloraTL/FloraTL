@@ -65,8 +65,8 @@ export async function readPage(
 export const api = {
   createWork: (title: string) => request<Work>('/v1/glossary/works', {method:'POST', body: JSON.stringify({title})}),
   bindWork: (id: string, context: WorkContext) => request<Work>(`/v1/glossary/works/${encodeURIComponent(id)}/bind`, {method:'POST', body:JSON.stringify(context)}),
-  saveName: (id: string, entry: NameEntry) => request<Work>(`/v1/glossary/works/${encodeURIComponent(id)}/entries`, {method:'POST', body:JSON.stringify(entry)}),
-  nameCandidates: (context: WorkContext) => request<NameCandidates|null>('/v1/glossary/candidates', {method:'POST', body:JSON.stringify(context)}),
+  saveName: (id: string, entry: NameEntry, language: string) => request<Work>(`/v1/glossary/works/${encodeURIComponent(id)}/entries?language=${encodeURIComponent(language)}`, {method:'POST', body:JSON.stringify(entry)}),
+  nameCandidates: (context: WorkContext, language: string) => request<NameCandidates|null>(`/v1/glossary/candidates?language=${encodeURIComponent(language)}`, {method:'POST', body:JSON.stringify(context)}),
   suggestNames: (id: string, sources: string[], load_model: boolean) => request<{model_loaded: boolean; suggestions: Record<string, string[]>}>(`/v1/glossary/works/${encodeURIComponent(id)}/suggest`, {method:'POST', body:JSON.stringify({sources, load_model})}),
   /** After a page: starts the pause after which the models are freed. */
   pageDone: () => request("/v1/memory/optimize?keep_ollama_ready=true", { method: "POST" }),

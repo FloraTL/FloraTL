@@ -11,7 +11,7 @@ from components import MODES, mode_of
 
 # The folder keeps the first name of the program: it holds the models, the settings and the extension Chrome has loaded.
 APP_NAME = "WebImageTranslator"
-APP_VERSION = "1.0.0"
+APP_VERSION = "1.0.1"
 # Chrome is told 8765. Another port is for checking a build beside the installed app.
 SERVER_PORT = int(os.environ.get("WIT_DESKTOP_PORT") or 8765)
 # Not Ollama's usual port, so an Ollama the user installed themselves never answers for ours.
@@ -85,7 +85,7 @@ def logs_dir(root: Path) -> Path:
 
 
 def pc_mode(root: Path) -> str:
-    """How this PC reads and translates; the installer keeps it in its record."""
+    """How this PC reads; the installer keeps it in its record."""
     try:
         return mode_of(json.loads((root / "installed.json").read_text(encoding="utf-8")))
     except (OSError, ValueError, AttributeError):
@@ -103,12 +103,8 @@ def engine_environment(root: Path) -> dict[str, str]:
     }
     if uses_installed_engine():
         environment |= {"WIT_INPAINT_MODEL_PATH": str(models / "inpainting" / "lama_fp32.onnx"), "WIT_READING_MODEL_DIR": str(models / "reading")}
-        from app.core.local_model import SMALL_MODEL
-        device, model = MODES[pc_mode(root)]
-        if device == "cpu":
+        if MODES[pc_mode(root)] == "cpu":
             environment["WIT_OCR_DEVICE"] = "cpu"
-        if model == "1.8b":
-            environment["WIT_OLLAMA_MODEL"] = SMALL_MODEL.name
     return environment
 
 

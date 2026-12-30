@@ -25,7 +25,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 from app.core.names import find_names, normalize
-from app.models.schemas import OCRRegion, ReadingHint
+from app.models.schemas import Box, OCRRegion, ReadingHint
 from app.ocr.name_readings import plausible
 
 logger = logging.getLogger(__name__)
@@ -310,8 +310,12 @@ def _outlines(region: OCRRegion) -> Outlines:
     return tuple(tuple((float(x), float(y)) for x, y in polygon) for polygon in source_polygons(region) if len(polygon) >= 3)
 
 
+# So much of a letter of another dialogue can be read as one of this.
+_PART_OF_LETTER = 0.4
+
+
 def _foreign(region: OCRRegion, others: list[OCRRegion]) -> Outlines:
-    """Lines of other dialogues whose middle lies in the box of this one."""
+    """Lines of other dialogues that reach into the box of this one."""
     box = region.box
     found = []
     for other in others:
@@ -319,8 +323,9 @@ def _foreign(region: OCRRegion, others: list[OCRRegion]) -> Outlines:
             continue
         for outline in _outlines(other):
             xs, ys = zip(*outline)
-            x, y = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
-            if box.x < x < box.x + box.width and box.y < y < box.y + box.height:
+            part = _PART_OF_LETTER * min(max(xs) - min(xs), max(ys) - min(ys))
+            if (min(max(xs), box.x + box.width) - max(min(xs), box.x) > part
+                    and min(max(ys), box.y + box.height) - max(min(ys), box.y) > part):
                 found.append(outline)
     return tuple(found)
 
@@ -375,6 +380,21 @@ class PageReading:
             crop = self.image.crop(bounds)
             self._read[key] = self.reader.read(_without(crop, bounds, own, foreign) if foreign else crop)
         return self._read[key]
+
+    def read_whole(self, region: OCRRegion, column: OCRRegion, regions: list[OCRRegion]) -> OCRRegion | None:
+        """``region`` with the column that was found together with a part of it, if both read as one text."""
+        from app.ocr.detector import source_polygons
+
+        a, b = region.box, column.box
+        left, top = min(a.x, b.x), min(a.y, b.y)
+        whole = region.model_copy(update={
+            "box": Box(x=left, y=top, width=max(a.x + a.width, b.x + b.width) - left, height=max(a.y + a.height, b.y + b.height) - top),
+            "source_polygons": [*source_polygons(region), *source_polygons(column)]})
+        text, confidence = self._text(whole, [other for other in regions if other is not region and other is not column])
+        text = normalize(text).translate(_MARKS).strip()
+        if confidence < MINIMUM_CONFIDENCE or region.source_text not in text or len(_JAPANESE.findall(text)) <= len(_JAPANESE.findall(region.source_text)):
+            return None
+        return whole.model_copy(update={"source_text": text, "confidence": confidence, "reading_hints": _carried_hints(region, text)})
 
     def read_crop(self, bounds: tuple[int, int, int, int]) -> tuple[str, float]:
         """Text of a part of the page, spelled like the dialogue."""

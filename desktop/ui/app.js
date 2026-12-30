@@ -5,12 +5,14 @@ const main = $("#main");
 const esc = value => String(value).replace(/[&<>"']/g, letter => `&#${letter.charCodeAt(0)};`);
 const fill = (text, values) => text.replace(/\{(\w+)\}/g, (_, name) => esc(values[name] ?? ""));
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
-const SCREENS = ["home", "names", "fonts", "read", "link", "disk", "set"], PARTS = ["engine", "models", "translator"], MODES = ["large", "medium", "fast", "small"];
+const SCREENS = ["home", "names", "fonts", "read", "link", "disk", "set"], PARTS = ["engine", "models", "translator"], MODES = ["large", "small"];
 const WAYS = { here: ["ollama", "libretranslate"], cloud: ["chatgpt", "antigravity"] };
 const LANGUAGES = ["en", "ko", "ja", "zh", "zh-TW"];
 const COLORS = ["#ff8a4c", "#ffc063", "#f7a3b8"];
 
 let T, api, shown = "", screen = "home", state = null, works = [], storage = null, asking = "", switching = null, changing = "", busy = "", lastJobs = 0, providers = null, linked = false, freeing = false, offered = {}, names, fonts;
+// A model of the user's own choice: what was typed, what was found, and which file of it is chosen.
+let address = "", found = null, wanted = "", finding = false;
 
 const size = bytes => bytes >= 1024 ** 3 ? `${(bytes / 1024 ** 3).toFixed(1)}GB` : bytes >= 1024 ** 2 ? `${Math.round(bytes / 1024 ** 2)}MB` : bytes ? T.disk.small : "0MB";
 const when = seconds => {
@@ -45,7 +47,7 @@ function modeChoice(now) {
 const modeBox = now => `<h2>${T.setup.pc}</h2><div class="box" role="radiogroup" aria-label="${T.setup.pc}">${modeChoice(now)}</div>`;
 
 /** The installation has the whole window until the engine works, and later while it runs. */
-const installing = () => state.engine === "setup" || state.setup.running;
+const installing = () => state.engine === "setup" || state.setup.running && !state.setup.model;
 
 /** Translate what Chrome shows, without the button of the extension. */
 function startBox(on) {
@@ -58,6 +60,12 @@ function startBox(on) {
   const free = state.held ? button("freeModels", t.free, `title="${t.freeText}" ${busy ? "disabled" : ""}`) : "";
   return `<div class="begin"><div class="row">${goButton("start", busy ? t.busy : on ? t.go : t.onAndGo, connected && !busy ? "" : "disabled")}${free}</div>
     ${phase === "failed" && connected && !goesOn ? `<p role="alert">${esc(message) || t.noAnswer}</p>` : `<small role="status">${text}</small>`}</div>`;
+}
+
+/** An installation of an earlier version translates on with what it has. */
+function newModelNote(halted) {
+  const { total, done } = state.setup.parts.find(part => part.id === "translator");
+  return `<div class="note"><span><b>${halted ? T.home.halted : T.home.newModel}</b><br>${fill(T.home.newModelText, { size: size(total - done) })}</span>${button("getModel", halted ? T.setup.goOn : T.home.getModel)}</div>`;
 }
 
 function chromeNote() {
@@ -82,6 +90,45 @@ function choice(id, off) {
       + options(false) + (options(true) && `<optgroup label="${t.olderModels}">${options(true)}</optgroup>`))}</div>
     <div class="row sp"><span>${t.effort}<small>${known?.length === 1 ? t.noEffort : t.effortText}</small></span>${
       select(`${id}Effort`, [...(efforts.includes(effort) ? [] : [effort]), ...efforts].map(value => option(value, t.efforts[value] ?? value, effort)).join(""))}</div>`;
+}
+
+/* The local models. "" or "default" in a setting is the usual model. */
+const OWN_MODELS = { ja: "localModelJa", en: "localModelEn", zh: "localModelZh" };
+const modelName = name => T.models[name]?.name ?? state.localModels.find(model => model.name === name)?.label ?? name;
+const usualModel = () => state.localModels.find(model => model.usual)?.name;
+/** Which model translates a language, or null without any, as in local_ai.py of the engine. */
+function modelFor(language, without = "") {
+  const now = state.reading ?? {}, usual = now.localModel || usualModel(), own = now[OWN_MODELS[language]];
+  return [own === "default" ? "" : own, usual, usualModel(), ...state.localModels.map(model => model.name)]
+    .find(name => name !== without && state.localModels.some(model => model.name === name && model.installed)) ?? null;
+}
+function localChoice(off) {
+  const t = T.read, now = state.reading, has = name => state.localModels.some(model => model.name === name && model.installed);
+  const row = (language, key, title, text) => {
+    const best = language ? "" : usualModel(), stored = now[key] ?? "";
+    // The recommended model has one entry, also when it was once chosen by its name.
+    const chosen = stored === best || !best && stored === "default" ? "" : stored;
+    const option = (value, name, model) => `<option value="${esc(value)}" ${value === chosen ? "selected" : ""} ${model && !has(model) && value !== chosen ? "disabled" : ""}>${esc(name)}${model && !has(model) ? ` · ${t.notHere}` : ""}</option>`;
+    const list = [option("", best ? fill(t.advised, { name: modelName(best) }) : t.sameModel, best),
+      ...state.localModels.filter(({ name }) => name !== best).map(({ name }) => option(name, modelName(name), name))].join("");
+    const wanted = chosen === "default" || !chosen && !best ? "" : chosen || best, used = modelFor(language);
+    const instead = wanted && !has(wanted) && used ? fill(t.instead, { name: modelName(used) }) : "";
+    return `<div class="row sp"><span>${title}${instead || text ? `<small>${instead || text}</small>` : ""}</span><select class="pick" id="read-${key}" ${off} aria-label="${title}">${list}</select></div>`;
+  };
+  return `${row("", "localModel", t.localModel, t.localModelText)}${["ja", "en", "zh"].map(language => row(language, OWN_MODELS[language], t.localLanguages[language], "")).join("")}
+    <div class="row sp"><small>${t.localNote}</small>${button("go", t.manageModels, 'data-to="disk"', "models", "quiet")}</div>`;
+}
+
+/** Where the user brings a model that this app does not offer. */
+function ownModel(fixed) {
+  const t = T.own, off = finding ? "disabled" : fixed, file = found?.files.find(item => item.name === wanted);
+  const choice = !found ? "" : `<div class="ask"><b>${esc(found.title)}</b>
+    ${found.files.length > 1 ? `<label class="row sp"><span>${t.file}<small>${t.fileText}</small></span><select class="pick" id="own-file" aria-label="${t.file}">${found.files.map(item => `<option value="${esc(item.name)}" ${item === file ? "selected" : ""}>${esc(item.name)} · ${size(item.size)}</option>`).join("")}</select></label>` : `<p>${size(file.size)}</p>`}
+    ${file.heavy ? `<p>${t.heavy}</p>` : ""}
+    <p>${found.online ? found.licence ? fill(t.licence, { name: found.licence }) : t.noLicence : t.fromFile} ${t.yours}</p>
+    <div class="row">${goButton("ownGet", found.online ? T.disk.install : t.put, off)}${found.online ? button("ownPage", t.page) : ""}${button("ownForget", T.disk.cancel)}</div></div>`;
+  return `<div class="item sub"><h3>${t.title}</h3><small>${t.text}</small>
+    <form class="row own" id="own-form"><input class="field" id="own-address" maxlength="300" spellcheck="false" autocomplete="off" placeholder="${t.example}" value="${esc(address)}" aria-label="${t.address}"><button class="btn" ${off}>${finding ? t.finding : t.find}</button>${button("ownFile", t.choose, off)}</form>${choice}</div>`;
 }
 
 /** What the chosen service needs: a program, a login or a model. */
@@ -109,11 +156,12 @@ function access(id, status, off) {
 const VIEWS = {
   home() {
     const now = situation();
-    const halted = ["paused", "failed"].includes(state.setup.phase);
+    const halted = ["paused", "failed"].includes(state.setup.phase) && !state.setup.model;
     const missing = state.chrome !== "refused" && !state.localAi && !state.task.name && state.reading?.provider === "ollama";
     const note = now.problem ? `<div class="row">${goButton("restart", T.set.restartButton)}${button("logs", T.set.logs)}</div>`
       : !now.ready ? "" : missing
-        ? `<div class="note bad"><b>${halted ? T.home.halted : T.home.noModel}</b>${goButton("getModel", halted ? T.setup.goOn : T.home.getModel)}</div>` : chromeNote();
+        ? `<div class="note bad"><b>${halted ? T.home.halted : T.home.noModel}</b>${goButton("getModel", halted ? T.setup.goOn : T.home.getModel)}</div>`
+        : state.localUpdate && state.reading?.provider === "ollama" && !state.task.name && state.chrome === "seen" ? newModelNote(halted) : chromeNote();
     const sheets = works.map((work, index) => `<button class="sheet" id="book${index}" data-act="book" data-part="${work.id}" title="${esc(work.title)}">${plant(index)}<span><b>${esc(work.title)}</b>${work.candidates ? `<em>${fill(T.home.candidates, { n: work.candidates })}</em>` : ""}</span></button>`).join("");
     return `<div class="garden ${now.lit ? "on" : ""}"><div class="stage">
       <label class="bloom">${bloom()}<input type="checkbox" role="switch" id="power" ${now.lit ? "checked" : ""} ${now.ready ? "" : "disabled"} aria-label="${T.home.power}" title="${now.lit ? T.home.turnOff : T.home.turnOn}"></label>
@@ -157,10 +205,11 @@ const VIEWS = {
     const known = { chatgpt: chatgpt && (chatgpt.plan ? "ready" : chatgpt.signedIn ? "unauthorized" : "signed_out") };
     const way = id => {
       const status = known[id] || providers?.find(item => item.provider_id === id)?.status;
-      const get = id === "libretranslate" || id === "ollama";
+      const get = id === "libretranslate" || id === "ollama" && !state.localAi;
       return `<div class="item ${id === chosen ? "now" : ""} way"><label class="row sp way"><input type="radio" name="way" id="way-${id}" value="${id}" ${id === chosen ? "checked" : ""} ${off}><span><h3>${t.ways[id]}</h3><small>${t.ways[`${id}Text`]}</small></span><span class="size">${status ? t.status[status] ?? t.status.error : ""}</span></label>
         ${asking === id ? `<div class="ask"><p>${fill(t.consent, { to: t.sendsTo[id] })}<br>${id === "chatgpt" ? "" : `${t.alsoSends}<br>`}${id === "antigravity" ? `${t.improves}<br>` : ""}${t.shares}</p><div class="row">${button("agree", t.agree, "", id)}${button("keep", T.disk.cancel)}</div></div>` : ""}
         ${id === chosen ? access(id, status, off) : ""}
+        ${id === chosen && id === "ollama" && state.localAi ? localChoice(off) : ""}
         ${id === chosen && get && ["not_installed", "missing_model", "not_running"].includes(status) ? `<div class="row">${button("go", T.home.getModel, 'data-to="disk"')}</div>` : ""}</div>`;
     };
     const sites = now.autoTranslateDomains;
@@ -192,17 +241,33 @@ const VIEWS = {
   disk() {
     const t = T.disk;
     if (!storage) return `<div class="page"><h1>${t.title}</h1><p role="status">${t.measuring}</p></div>`;
-    const largest = Math.max(1, ...storage.map(part => part.bytes)), task = state.task;
+    const largest = Math.max(1, ...storage.map(part => part.bytes)), task = state.task, setup = state.setup, fixed = task.name || busy || setup.running ? "disabled" : "";
+    const translator = setup.parts.find(item => item.id === "translator");
+    /** One translation model, which is downloaded in its row while the app goes on. */
+    const modelRow = part => {
+      const uses = state.reading?.provider === "ollama" ? ["ja", "en", "zh"].filter(language => modelFor(language) === part.id) : [];
+      const working = setup.running && setup.model === part.id, halted = !working && setup.model === part.id && ["paused", "failed"].includes(setup.phase), percent = Math.floor(translator.done / translator.total * 100);
+      const facts = [part.own ? part.licence ? fill(T.own.licence, { name: part.licence }) : T.own.brought : "", part.installed || !part.left ? "" : fill(t.getModel, { size: size(part.left) }), uses.length ? fill(t.usedFor, { languages: uses.map(language => T.read.localLanguages[language]).join(", ") }) : ""].filter(Boolean).join(" ");
+      const after = modelFor(uses[0], part.id);
+      const action = working ? button("pauseInstall", T.setup.pause, setup.phase === "finishing" ? "disabled" : "") : part.can === "install" ? goButton("install", halted ? T.setup.goOn : t.install, fixed, part.id) + (part.own ? button("ownForget", t.cancel, fixed) : "") : button("ask", t.remove, fixed, part.id);
+      return `<div class="item sub"><div class="row sp"><span><h3>${esc(modelName(part.id))}</h3><small>${[T.models[part.id]?.text, facts].filter(Boolean).join("<br>")}</small></span><span class="row"><span class="size">${part.bytes && !working ? size(part.bytes) : ""}</span>${action}</span></div>
+        ${working ? `<div class="bar" role="progressbar" aria-valuenow="${percent}" aria-valuemin="0" aria-valuemax="100" aria-label="${T.setup.progress}"><i style="width:${percent}%"></i></div><p role="status">${setup.phase === "finishing" ? T.setup.finishing : setup.waiting ? T.setup.waiting : `${size(translator.done)} / ${size(translator.total)}`}</p>`
+          : part.bytes ? `<div class="bar" aria-hidden="true"><i style="width:${Math.max(1, part.bytes / largest * 100)}%"></i></div>` : ""}
+        ${halted && setup.phase === "failed" ? `<div class="ask" role="alert"><b>${fill(T.setup.errors[setup.error.code] ?? T.setup.errors.other, setup.error)}</b></div>` : ""}
+        ${asking === part.id ? `<div class="ask"><p>${fill(t.sureModel, { size: size(part.bytes) })}${uses.length ? ` ${after ? fill(t.sureUsed, { name: modelName(after) }) : t.sureLast}` : ""}</p><div class="row">${button("remove", t.remove, fixed, part.id)}${button("keep", t.cancel, busy ? "disabled" : "")}</div></div>` : ""}</div>`;
+    };
+    const lastModel = storage.filter(part => part.model).at(-1);
     const rows = storage.filter(part => part.bytes || part.can === "install" || part.id === task.name).map(part => {
+      if (part.model) return modelRow(part) + (part === lastModel ? ownModel(fixed) : "");
       const working = part.id === task.name, percent = working ? /(\d+)%/.exec(task.text)?.[1] : null;
-      const facts = [part.installed && part.version ? fill(t.version, part) : "", part.installed || working ? "" : fill(t[`${part.id}Get`], { size: size(state.setup.parts.find(item => item.id === "translator").total) })].filter(Boolean).join(" ");
-      const action = working ? "" : part.can === "install" ? goButton("install", t.install, task.name ? "disabled" : "", part.id)
-        : part.can && part.bytes ? button("ask", t.remove, task.name || busy ? "disabled" : "", part.id) : "";
+      const facts = [part.installed && part.version ? fill(t.version, part) : "", part.installed || working ? "" : fill(t[`${part.id}Get`], { size: size(translator.total - translator.done) })].filter(Boolean).join(" ");
+      const action = working ? "" : part.can === "install" ? goButton("install", t.install, fixed, part.id)
+        : part.can && part.bytes ? button("ask", t.remove, fixed, part.id) : "";
       return `<div class="item"><div class="row sp"><span><h3>${t[part.id]}</h3><small>${t[`${part.id}Text`]}${facts ? `<br>${facts}` : ""}</small></span><span class="row"><span class="size">${part.bytes && !working ? size(part.bytes) : ""}</span>${action}</span></div>
         ${working ? `<div class="bar"><i style="width:${percent ?? 0}%"></i></div><p role="status">${esc(task.text || t.starting)}</p><small>${t.keepOpen}</small>`
           : part.bytes ? `<div class="bar" aria-hidden="true"><i style="width:${Math.max(1, part.bytes / largest * 100)}%"></i></div>` : ""}
         ${asking === part.id ? `<div class="ask"><p>${part.id === "ollama" ? fill(t.sureOllama, { size: size(part.whole), models: part.models.join(", ") || "-" }) : fill(part.id === "unused" ? t.sureUnused : t.sure, { size: size(part.bytes) })}</p>
-          <div class="row">${button("remove", t.remove, busy ? "disabled" : "", part.id)}${button("keep", t.cancel, busy ? "disabled" : "")}</div></div>` : ""}</div>`;
+          <div class="row">${button("remove", t.remove, fixed, part.id)}${button("keep", t.cancel, busy ? "disabled" : "")}</div></div>` : ""}</div>`;
     });
     return `<div class="page"><h1>${t.title}</h1><p>${fill(t.total, { size: size(storage.reduce((sum, part) => sum + part.bytes, 0)) })}</p><div class="box">${rows.join("")}</div></div>`;
   },
@@ -227,7 +292,7 @@ function draw() {
   const view = installing() ? "setup" : screen;
   document.documentElement.dataset.screen = view;
   const page = VIEWS[view]();
-  if (page === shown || ({ names, fonts })[view]?.typing()) return;
+  if (page === shown || ({ names, fonts })[view]?.typing() || document.activeElement?.id === "own-address") return;
   const focused = main.contains(document.activeElement) ? document.activeElement.id : "";
   main.innerHTML = shown = page;
   if (focused) (document.getElementById(focused) ?? main).focus({ preventScroll: true });
@@ -339,13 +404,28 @@ const ACTIONS = {
   async welcomed() { report(await api.chatgpt_welcomed()); await refresh(); },
   async openPage(data) { report(await api.open_page(data.part)); },
   async dropSite(data) { await setReading({ autoTranslateDomains: state.reading.autoTranslateDomains.filter((_, index) => index !== Number(data.part)) }); },
-  ask(data) { asking = data.part; draw(); $(`#remove-${data.part}`).focus(); },
+  async ownFile() { await lookFor(() => api.choose_model_file()); },
+  async ownGet() {
+    const answer = await api.get_found_model(wanted);
+    if (report(answer)) { found = null; address = ""; }
+    await refresh();
+    await measure();
+  },
+  async ownPage() { report(await api.open_model_page()); },
+  async ownForget() {
+    found = null;
+    report(await api.forget_model());
+    await refresh();
+    await measure();
+  },
+  ask(data) { asking = data.part; draw(); document.getElementById(`remove-${data.part}`).focus(); },
   keep() { asking = changing = shown = ""; draw(); },
   async remove(data) {
     busy = data.part; draw();
     const answer = await api.remove(data.part);
     busy = asking = "";
     report(answer, T.disk.removed);
+    await refresh();
     await measure();
   },
 };
@@ -354,11 +434,21 @@ document.addEventListener("click", event => {
   const pressed = event.target.closest("button[data-act]");
   if (pressed) void ACTIONS[pressed.dataset.act](pressed.dataset, pressed);
 });
-main.addEventListener("input", event => { ({ names, fonts })[screen]?.input(event.target); });
+/** Show what a repository or a file holds before anything is installed. */
+async function lookFor(ask) {
+  finding = true; draw();
+  const answer = await ask();
+  finding = false;
+  if (report(answer) && answer.found) { found = answer.found; wanted = found.chosen; }
+  draw();
+}
+
+main.addEventListener("input", event => { if (event.target.id === "own-address") address = event.target.value; ({ names, fonts })[screen]?.input(event.target); });
 main.addEventListener("submit", event => {
   event.preventDefault();
   // Otherwise the screen would wait for the end of typing.
   document.activeElement.blur();
+  if (screen === "disk") return void (address.trim() && lookFor(() => api.find_model(address)));
   void (screen === "fonts" ? fonts.submit() : names.submit(event.target.dataset.form));
 });
 /** Turn translation on or off while the flower opens or closes. */
@@ -378,6 +468,7 @@ async function turn(on) {
 main.addEventListener("change", async event => {
   if (screen === "names" || screen === "fonts") return (screen === "names" ? names : fonts).changed(event.target);
   const { id, checked, value, type, name } = event.target;
+  if (id === "own-file") { wanted = value; draw(); }
   if (name === "mode") {
     // Before the first installation there is nothing to replace.
     if (state.engine === "setup") { report(await api.change_pc(value)); shown = ""; await refresh(); }
@@ -418,7 +509,11 @@ async function refresh() {
   }
   const wanted = state.wantedScreen;
   if (before && wanted?.number && wanted.number !== before.wantedScreen?.number && SCREENS.includes(wanted.name)) go(wanted.name, null, wanted.work);
-  if (before?.setup.running && !state.setup.running && state.setup.phase === "done") {
+  const ended = before?.setup.running && !state.setup.running;
+  if (ended && state.setup.model) {
+    if (state.setup.phase === "done") toast(T.done.installed);
+    if (screen === "disk") await measure();
+  } else if (ended && state.setup.phase === "done") {
     toast(T.done.installed);
     storage = null;
     // A new user goes on with the one step that Chrome does not let the app do.
@@ -441,7 +536,7 @@ async function begin() {
   api = window.pywebview.api;
   T = await (await fetch("ko.json")).json();
   document.title = T.app;
-  names = namesScreen({ T, api, main, esc, fill, button, goButton, report, toast, draw });
+  names = namesScreen({ T, api, main, esc, fill, button, goButton, report, toast, draw, target: () => state?.reading?.targetLanguage ?? "ko" });
   fonts = fontsScreen({ T, api, main, esc, button, goButton, report, toast, draw, size, reading: () => state.reading, setReading });
   Object.assign(ACTIONS, names.actions, fonts.actions);
   $("#nav").setAttribute("aria-label", T.nav.label);

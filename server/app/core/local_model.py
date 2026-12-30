@@ -1,7 +1,12 @@
-"""One model contract shared by the server and desktop installer."""
+"""One model contract shared by the server and desktop installer.
+
+The window's program holds no other part of the server, so nothing of it is imported here.
+"""
+import re
 from dataclasses import dataclass, field
 
-DEFAULT_OLLAMA_MODEL = "hy-mt3:7b-iq3_s"
+# What every PC uses unless the user chooses another one: a quarter of the time of Hy-MT3 7B, with more mistakes.
+DEFAULT_OLLAMA_MODEL = "hy-mt3:1.8b-q4_k_m"
 HY_MT_LABEL = "Hy-MT3 7B IQ3_S"
 HY_MT_QUANTIZATION = "IQ3_S"
 # The weights come from a third party's repository, so only the exact file that
@@ -46,7 +51,7 @@ class LocalModel:
 # Tencent's own file for PCs with little or no GPU memory: 1.5 instead of 3.6 GB.
 # The smaller Hy-MT3 has a dialogue format of its own.
 SMALL_MODEL = LocalModel(
-    "hy-mt3:1.8b-q4_k_m", "Hy-MT3 1.8B Q4_K_M", "bae6e591103654ff43ef0de7d1492f6e6df1f955505f6bb2cc52e86fc399a942",
+    DEFAULT_OLLAMA_MODEL, "Hy-MT3 1.8B Q4_K_M", "bae6e591103654ff43ef0de7d1492f6e6df1f955505f6bb2cc52e86fc399a942",
     '<｜hy_begin▁of▁sentence｜>{{- range .Messages }}'
     '{{- if eq .Role "system" }}{{ .Content }}<｜hy_place▁holder▁no▁3｜>'
     '{{- else if eq .Role "user" }}<｜hy_User｜>{{ .Content }}<｜hy_Assistant｜>'
@@ -54,8 +59,13 @@ SMALL_MODEL = LocalModel(
     {**HY_MT_CONFIG, "model_type": "1.8B", "file_type": "Q4_K_M"},
     ["<｜hy_place▁holder▁no▁2｜>", "<｜hy_User｜>"],
 )
-LOCAL_MODELS = {model.sha256: model for model in (
-    LocalModel(DEFAULT_OLLAMA_MODEL, HY_MT_LABEL, HY_MT_SHA256, HY_MT_TEMPLATE, HY_MT_CONFIG, HY_MT_STOPS), SMALL_MODEL)}
+# Larger and more accurate, for those who ask for it.
+LARGE_MODEL = LocalModel("hy-mt3:7b-iq3_s", HY_MT_LABEL, HY_MT_SHA256, HY_MT_TEMPLATE, HY_MT_CONFIG, HY_MT_STOPS)
+LOCAL_MODELS = {model.sha256: model for model in (SMALL_MODEL, LARGE_MODEL)}
+
+# A model that the user brought. The first part is the family, which decides how it is asked, and the
+# last is the beginning of a SHA-256, so that another file never answers under the same name.
+OWN_MODEL_NAME = re.compile(r"(?:own|hy-mt3):[a-z0-9][a-z0-9._-]{0,79}-[0-9a-f]{8}")
 
 
 def is_hy_mt(model: str) -> bool:

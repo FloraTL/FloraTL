@@ -1,15 +1,18 @@
 import asyncio
+from typing import Literal
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
-from app.core.glossary import WorkContext, NameEntry
+from app.core.glossary import KOREAN, WorkContext, NameEntry
 from app.core.reading_settings import lacks_consent
 from app.core.security import require_pairing_token
 from app.ocr.model_registry import model_for_language
 from app.translators.prompted import PromptedProvider
 
 router = APIRouter(prefix='/v1/glossary', dependencies=[Depends(require_pairing_token)])
+# An extension or a window from before 0.7.2 does not say which language it means.
+Language = Literal['ko', 'en', 'ja', 'zh', 'zh-TW']
 
 
 class WorkCreate(BaseModel):
@@ -20,12 +23,15 @@ class WorkChange(BaseModel):
     title: str = Field(default='', max_length=300)
     entries: list[NameEntry] = Field(default_factory=list, max_length=5000)
     disconnect: str = Field(default='', max_length=2500)
+    # The one the spellings of the entries are in.
+    language: Language = KOREAN
 
 
 class MergeRequest(BaseModel):
     into: str
     # For names that were confirmed with different spellings in the two works.
     spellings: dict[str, str] = Field(default_factory=dict, max_length=5000)
+    language: Language = KOREAN
 
 
 class SuggestRequest(BaseModel):
@@ -63,9 +69,9 @@ def resolve(body: WorkContext, request: Request):
 
 
 @router.post('/candidates')
-def candidates(body: WorkContext, request: Request):
+def candidates(body: WorkContext, request: Request, language: Language = KOREAN):
     """Names found on this page's work that the user has not decided on."""
-    return store(request).candidates(body)
+    return store(request).candidates(body, language)
 
 
 @router.post('/works/{work_id}/suggest')
@@ -83,7 +89,7 @@ async def suggest(work_id: str, body: SuggestRequest, request: Request):
         proposals = await subscription.propose_names(body.sources)
         await asyncio.to_thread(store(request).suggest, work_id, proposals)
         return {'model_loaded': True, 'suggestions': proposals}
-    provider = request.app.state.services.translators.providers['ollama']
+    provider = request.app.state.services.translators.providers['ollama'].expected('ja', 'ko')
     local_translators = request.app.state.local_translators
     loaded = await routes.translation_model_loaded(request)
     if not loaded and not body.load_model:
@@ -93,7 +99,7 @@ async def suggest(work_id: str, body: SuggestRequest, request: Request):
         if not loaded:
             await routes.require_translation_on(request)
             await routes.ensure_local_provider(request, 'ollama')
-            await routes.make_room_for_translation(request, model_for_language('ja'))
+            await routes.make_room_for_translation(request, model_for_language('ja'), provider)
         proposals = {source: await provider.propose_name(source) for source in body.sources}
     except (httpx.HTTPError, ValueError) as exc:
         raise HTTPException(503, detail={'code': 'unavailable', 'message': '번역 모델이 응답하지 않습니다.'}) from exc
@@ -120,19 +126,19 @@ def get(work_id: str, request: Request):
 
 
 @router.get('/works/{work_id}/names')
-def names(work_id: str, request: Request):
-    return call(store(request).names, work_id)
+def names(work_id: str, request: Request, language: Language = KOREAN):
+    return call(store(request).names, work_id, language)
 
 
 @router.post('/works/{work_id}/change')
 def change(work_id: str, body: WorkChange, request: Request):
-    call(store(request).change, work_id, body.title.strip(), body.entries, body.disconnect)
+    call(store(request).change, work_id, body.title.strip(), body.entries, body.disconnect, body.language)
     return {'ok': True}
 
 
 @router.post('/works/{work_id}/merge')
 def merge(work_id: str, body: MergeRequest, request: Request):
-    call(store(request).merge, work_id, body.into, body.spellings)
+    call(store(request).merge, work_id, body.into, body.spellings, body.language)
     return {'ok': True}
 
 
@@ -166,5 +172,5 @@ def bind(work_id: str, body: WorkContext, request: Request):
 
 
 @router.post('/works/{work_id}/entries')
-def save(work_id: str, body: NameEntry, request: Request):
-    return call(store(request).save, work_id, body)
+def save(work_id: str, body: NameEntry, request: Request, language: Language = KOREAN):
+    return call(store(request).save, work_id, body, language)

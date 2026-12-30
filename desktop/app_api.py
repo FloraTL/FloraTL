@@ -21,11 +21,14 @@ from collections.abc import Callable
 from pathlib import Path
 from urllib.parse import quote
 
+import own_models
+
 from app_paths import APP_VERSION, SERVER_PORT, bundle_dir, data_dir, extension_dir, frozen, logs_dir, models_dir, prepare_files
 from app_window import choose_file
 from components import PARTS, ComponentInstaller
 from engine_supervisor import EngineSupervisor
 from local_services import LocalServiceInstaller
+from own_models import Found, OwnModelError
 from win32_clipboard import copy_text
 from windows_fonts import korean_fonts
 
@@ -121,6 +124,7 @@ class AppApi:
         self._switching = threading.Lock()
         self._task = {"name": "", "text": "", "error": ""}
         self._font = b""
+        self._found: Found | None = None
 
     # Started and stopped by the window.
     def _start(self) -> None:
@@ -179,6 +183,8 @@ class AppApi:
                 answered = True
             except (OSError, ValueError):
                 pass
+        models = self._setup.models()
+        local = self._installer.ollama_exe.is_file() and any(model["installed"] for model in models)
         seen, refused = self._last.get("extensionSeenAt", 0), self._last.get("extensionRefusedAt", 0)
         if answered and seen:
             self._remember_seen(seen)
@@ -192,7 +198,7 @@ class AppApi:
             "reading": self._last.get("reading"), "readingImported": self._last.get("readingImported", True), "logins": self._last.get("logins"),
             "wantedScreen": self._last.get("wantedScreen"), "start": self._last.get("start"),
             "chrome": "refused" if refused > seen else "seen" if self._seen else "unknown",
-            "chromeSeenAt": self._seen, "localAi": self._installer.ollama_exe.is_file(),
+            "chromeSeenAt": self._seen, "localModels": models, "localAi": local, "localUpdate": local and not self._own_engine and bool(self._setup.missing("translator")),
             "task": dict(self._task), "setup": {**self._setup.status(), "own": self._own_engine},
         }
 
@@ -204,8 +210,8 @@ class AppApi:
     def all_works(self) -> list | None:
         return self._ask_or_none("/v1/desktop/works?limit=5000")
 
-    def work_names(self, work: str) -> dict | None:
-        return self._ask_or_none(f"/v1/glossary/works/{quote(work, safe='')}/names")
+    def work_names(self, work: str, language: str = "ko") -> dict | None:
+        return self._ask_or_none(f"/v1/glossary/works/{quote(work, safe='')}/names?language={quote(language, safe='')}")
 
     def _ask_or_none(self, path: str):
         try:
@@ -220,8 +226,8 @@ class AppApi:
     def change_work(self, work: str, values: dict) -> dict:
         return self._manage(f"works/{quote(work, safe='')}/change", values)
 
-    def merge_works(self, work: str, into: str, spellings: dict) -> dict:
-        return self._manage(f"works/{quote(work, safe='')}/merge", {"into": into, "spellings": spellings})
+    def merge_works(self, work: str, into: str, spellings: dict, language: str = "ko") -> dict:
+        return self._manage(f"works/{quote(work, safe='')}/merge", {"into": into, "spellings": spellings, "language": language})
 
     def tell_apart(self, work: str) -> dict:
         return self._manage(f"works/{quote(work, safe='')}/different")
@@ -378,14 +384,15 @@ class AppApi:
         ollama, libre = services.ollama_exe.is_file(), services.libre_exe.is_file()
         program = folder_bytes(bundle_dir()) if frozen() else 0
         unused = self._setup.unused_bytes()
-        translator = folder_bytes(services.ollama_dir)
+        translator, models = folder_bytes(services.ollama_dir), self._setup.models()
         cache = [data_dir(self._root) / f"cache.sqlite3{end}" for end in ("", "-wal", "-shm")]
         return [
             {"id": "engine", "bytes": program + folder_bytes(self._setup.engine_dir), "version": APP_VERSION, "installed": True},
             {"id": "models", "bytes": folder_bytes(models_dir(self._root)) - unused["models"], "installed": True},
             {"id": "fonts", "bytes": folder_bytes(data_dir(self._root) / "fonts"), "installed": True},
-            {"id": "ollama", "bytes": translator - unused["ollama"], "whole": translator, "version": services.ollama_version(),
+            {"id": "ollama", "bytes": translator - sum(model["bytes"] for model in models), "whole": translator, "version": services.ollama_version(),
              "installed": ollama, "can": "remove" if ollama else "install", "models": services.installed_models()},
+            *({"id": model["name"], "model": True, **model, "can": "remove" if model["installed"] else "install"} for model in models),
             {"id": "libretranslate", "bytes": folder_bytes(services.libre_dir, services.uv_dir), "installed": libre,
              "version": services.libretranslate_version(), "can": "remove" if libre else "install"},
             {"id": "unused", "bytes": sum(unused.values()), "installed": True, "can": "remove"},
@@ -397,6 +404,9 @@ class AppApi:
         """Start an installation; ``state`` reports its progress."""
         if name == "ollama":
             return self.install_all(["translator"])
+        if self._is_model(name):
+            started = not self._task["name"] and self._setup.start(model=name)
+            return {"ok": True} if started else {"ok": False, "code": "install_busy"}
         work = {"libretranslate": self._installer.install_libretranslate}.get(name)
         if work is None or self._installer.installing or self._task["name"] or self._setup.running:
             return {"ok": False, "code": "install_busy"}
@@ -417,6 +427,58 @@ class AppApi:
         threading.Thread(target=run, name=f"install-{name}", daemon=True).start()
         return {"ok": True}
 
+    # Models of the user's own choice. The page gets no address that it could change.
+    def _offer(self, found: Found | None) -> dict:
+        self._found = found
+        if found is None:
+            return {"found": None}
+        return {"found": {
+            "title": found.title, "licence": found.licence, "online": bool(found.page), "chosen": found.chosen,
+            "files": [{"name": item["name"], "size": item["size"], "heavy": self._setup.is_heavy(item["size"])} for item in found.files]}}
+
+    def _own(self, action: Callable[[], dict | None]) -> dict:
+        try:
+            return {"ok": True, **(action() or {})}
+        except OwnModelError as error:
+            return {"ok": False, "code": error.code, "detail": ""}
+        except Exception as error:
+            logger.exception("Own model")
+            return {"ok": False, "code": "model_failed", "detail": str(error)}
+
+    def find_model(self, address: str) -> dict:
+        """What a repository on Hugging Face offers."""
+        return self._own(lambda: self._offer(own_models.find(address)))
+
+    def choose_model_file(self) -> dict:
+        def work():
+            path = choose_file(kinds="GGUF (*.gguf)")
+            return self._offer(own_models.from_file(path) if path else None)
+        return self._own(work)
+
+    def get_found_model(self, file: str) -> dict:
+        """Install the file that the user chose from what was found; ``state`` reports the progress."""
+        def work():
+            if self._found is None or self._task["name"] or self._setup.running:
+                raise OwnModelError("install_busy")
+            if not self._setup.start_own(*own_models.component(self._found, file)):
+                raise OwnModelError("install_busy")
+            self._found = None
+        return self._own(work)
+
+    def forget_model(self) -> dict:
+        self._found = None
+        self._setup.forget_own()
+        return {"ok": True}
+
+    def open_model_page(self) -> dict:
+        def work():
+            if not self._found or not self._found.page or not webbrowser.open(self._found.page):
+                raise OSError("browser")
+        return self._call(work, "page_failed")
+
+    def _is_model(self, name: str) -> bool:
+        return any(model["name"] == name for model in self._setup.models())
+
     def remove(self, name: str) -> dict:
         def work():
             if self._setup.running:
@@ -427,6 +489,8 @@ class AppApi:
                 self._client.ask("/v1/cache", method="DELETE", timeout=60)
             elif name == "unused":
                 self._setup.remove_unused()
+            elif self._is_model(name):
+                self._setup.remove_model(name)
             else:
                 self._installer.remove(name)
         return self._call(work, "remove_failed")

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import itertools
 import json
 import logging
 import math
@@ -30,8 +31,8 @@ from app.ocr.speech_reader import MIXED_COLUMNS_VERSION, READER_VERSION, PageRea
 
 
 OCR_PIPELINE_VERSION = "gpu-v6-native-canvas-v19-joined-lines"
-# Raise it when lettering is searched differently in the balloons of Japanese pages.
-LEFTOVERS_VERSION = 2
+# Raise it when lines of Japanese pages are grouped, or missed lettering is searched, differently.
+LEFTOVERS_VERSION = 3
 logger = logging.getLogger(__name__)
 
 
@@ -870,11 +871,36 @@ async def _recover_vertical_text_near_large_effect_fragments(
     return [*regions, *recovered]
 
 
-def _group_can_accept(group: list[OCRRegion], region: OCRRegion) -> bool:
-    """Prevent transitive merging from joining several neighboring speech bubbles."""
-    if not group or region.orientation != group[0].orientation:
-        return False
-    return _group_span_is_valid([*group, region])
+def _reading_place(region: OCRRegion) -> tuple[float, float]:
+    """Columns from right to left, rows from top to bottom."""
+    box = region.box
+    return (-box.x - box.width, box.y) if region.orientation == "vertical" else (box.y, box.x)
+
+
+def _columns_apart(lines: list[OCRRegion]) -> set[tuple[int, int]]:
+    """Pairs of columns that look alike but belong to two balloons side by side.
+
+    A long column may start lower than another one and still be of its balloon. Not so
+    when the column between them belongs to one side only, and the other side has a
+    neighbour of its own that starts closer to its height.
+    """
+    columns = [index for index, line in enumerate(lines) if line.orientation == "vertical"]
+    joins = {(a, b) for a in columns for b in columns if a != b and _should_merge(lines[a], lines[b])}
+    middle = {index: lines[index].box.x + lines[index].box.width / 2 for index in columns}
+    top = {index: lines[index].box.y for index in columns}
+    apart = set()
+    for one, other in joins:
+        between = [index for index in columns if min(middle[one], middle[other]) < middle[index] < max(middle[one], middle[other])]
+        # The columns that only the one side takes in.
+        own = [index for index in between if (one, index) in joins and (index, other) not in joins]
+        if own and any(
+            index not in between and index != one and (one, index) not in joins
+            and abs(top[index] - top[other]) < abs(top[one] - top[other])
+            and not any((index, inner) in joins for inner in own)
+            for index in columns if (other, index) in joins
+        ):
+            apart.add((min(one, other), max(one, other)))
+    return apart
 
 
 def _group_span_is_valid(group: list[OCRRegion]) -> bool:
@@ -919,6 +945,53 @@ def _has_artwork_separator(left: OCRRegion, right: OCRRegion, pixels: np.ndarray
                for _, top, _, component_height, _ in components[1:])
 
 
+def _lines_of(region: OCRRegion) -> list[OCRRegion]:
+    if len(region.source_polygons) < 2:
+        return [region]
+    return [region.model_copy(update={"box": Box(x=left, y=top, width=right - left, height=bottom - top), "source_polygons": [polygon]})
+            for polygon in region.source_polygons if (bounds := _polygon_bounds(polygon))
+            for left, top, right, bottom in (bounds,)]
+
+
+def _distance(left: OCRRegion, right: OCRRegion) -> float:
+    """Columns of one balloon start at nearly the same height, side by side."""
+    a, b = left.box, right.box
+    if left.orientation == "vertical":
+        return abs(a.y - b.y) + max(0.0, max(a.x, b.x) - min(a.x + a.width, b.x + b.width))
+    return abs(a.y - b.y)
+
+
+def _group_lines(lines: list[OCRRegion], pixels: np.ndarray | None) -> list[list[OCRRegion]]:
+    """Lines that belong together, the closest ones first, so that a balloon is whole before its neighbour reaches it."""
+    # What was joined before is judged by its lines again: whole balloons look alike sooner than their columns.
+    singles, inside = [], []
+    for line in lines:
+        parts = _lines_of(line)
+        inside.append(range(len(singles), len(singles) + len(parts)))
+        singles.extend(parts)
+    apart = _columns_apart(singles)
+
+    def belong(a: int, b: int) -> bool:
+        if not _should_merge(lines[a], lines[b]):
+            return False
+        close = [(c, d) in apart for c in inside[a] for d in inside[b] if _should_merge(singles[c], singles[d])]
+        # A column found later may be a piece that is close to none of the others.
+        return not all(close) if close else min(len(inside[a]), len(inside[b])) == 1
+
+    pairs = [(a, b) for a, b in itertools.combinations(range(len(lines)), 2) if belong(a, b)]
+    group_of = {index: [index] for index in range(len(lines))}
+    for a, b in sorted(pairs, key=lambda pair: _distance(lines[pair[0]], lines[pair[1]])):
+        one, other = group_of[a], group_of[b]
+        if one is other or not _group_span_is_valid([lines[index] for index in (*one, *other)]):
+            continue
+        if pixels is not None and any(_has_artwork_separator(lines[c], lines[d], pixels) for c in one for d in other):
+            continue
+        one.extend(other)
+        for index in other:
+            group_of[index] = one
+    return [[lines[index] for index in sorted(group)] for index, group in group_of.items() if index == min(group)]
+
+
 def merge_manga_regions(regions: list[OCRRegion], image: Image.Image | None = None) -> list[OCRRegion]:
     """Merge OCR rows/vertical columns that belong to the same compact speech area.
 
@@ -954,26 +1027,8 @@ def _merge_lines(regions: list[OCRRegion], image: Image.Image | None = None) -> 
         pixels = np.asarray(image.convert("L"))
         background_classifier = OverlayBackgroundClassifier(image)
         regions = cut_joined_lines(regions, pixels)
-    groups: list[list[OCRRegion]] = []
-    for region in regions:
-        matching = [
-            group
-            for group in groups
-            if _group_can_accept(group, region)
-            and any(_should_merge(region, member) for member in group)
-            and (pixels is None or not any(_has_artwork_separator(region, member, pixels) for member in group))
-        ]
-        if not matching:
-            groups.append([region])
-            continue
-        primary = matching[0]
-        primary.append(region)
-        for extra in matching[1:]:
-            if _group_span_is_valid([*primary, *extra]) and (pixels is None or not any(
-                _has_artwork_separator(a, b, pixels) for a in primary for b in extra
-            )):
-                primary.extend(extra)
-                groups.remove(extra)
+    # The order in which lines were found must not decide what belongs together.
+    groups = _group_lines(sorted(regions, key=_reading_place), pixels)
 
     merged: list[OCRRegion] = []
     for index, group in enumerate(groups, 1):
@@ -1048,6 +1103,36 @@ def _merge_lines(regions: list[OCRRegion], image: Image.Image | None = None) -> 
     return sorted(merged, key=lambda item: (item.box.y, -item.box.x if item.orientation == "vertical" else item.box.x))
 
 
+def _crosses_columns(square: OCRRegion, region: OCRRegion) -> bool:
+    """Whether a box holds a column of this balloon together with a part of the one beside it.
+
+    Such a box is about as wide as high, so that it was taken for level writing.
+    """
+    if not (square.orientation == "horizontal" and region.orientation == "vertical" and len(source_polygons(square)) == 1
+            and square.script_candidate in {"japanese", "cjk"} and region.script_candidate in {"japanese", "cjk"}):
+        return False
+    box = square.box
+    letter = region.source_font_size or min(region.box.width, region.box.height)
+    if not (box.width <= box.height * 1.35 and min(box.width, box.height) >= letter * 1.4):
+        return False
+    for polygon in source_polygons(region):
+        left, top, right, bottom = _polygon_bounds(polygon) or (0, 0, 0, 0)
+        if (bottom - top > (right - left) * 1.35
+                and _overlap(box.x, box.width, left, right - left) >= min(box.width, right - left) * 0.25
+                and _overlap(box.y, box.height, top, bottom - top) >= box.height * 0.5):
+            return True
+    return False
+
+
+def _read_split_balloons(reading: PageReading, regions: list[OCRRegion]) -> list[OCRRegion]:
+    for square in [region for region in regions if region.orientation == "horizontal"]:
+        for region in regions:
+            if _crosses_columns(square, region) and (whole := reading.read_whole(region, square, regions)):
+                regions = [whole if other is region else other for other in regions if other is not square]
+                break
+    return regions
+
+
 def _finish_reading(reading: PageReading, regions: list[OCRRegion], image: Image.Image) -> list[OCRRegion]:
     """Read every text once more, and the lettering no detector found."""
     import numpy as np
@@ -1057,7 +1142,7 @@ def _finish_reading(reading: PageReading, regions: list[OCRRegion], image: Image
     if is_latin_page(regions):
         # The reader knows Japanese only.
         return regions
-    regions = reading.finish(regions)
+    regions = _read_split_balloons(reading, reading.finish(regions))
     sized = with_letter_sizes(regions, np.asarray(image.convert("L")))
     leftovers = read_leftovers(sized, OverlayBackgroundClassifier(image), reading)
     if not leftovers:

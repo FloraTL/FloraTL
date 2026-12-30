@@ -19,9 +19,11 @@ def item_version(item):
     return PROMPT_VERSION + json.dumps([item.glossary_scope, item.glossary, item.context], ensure_ascii=False, sort_keys=True)
 
 
-def names_missing(item, text, confirmed_only=False):
+def names_missing(item, text, target, confirmed_only=False):
+    # English in a balloon may be all capitals.
+    capitals = target == "en"
     return any(
-        value not in text for key, value in item.glossary.items()
+        value not in text and not (capitals and value.casefold() in text.casefold()) for key, value in item.glossary.items()
         if key in item.text and not (confirmed_only and key in item.unconfirmed_names))
 
 
@@ -66,6 +68,12 @@ class TranslatorManager:
         assert last_error is not None
         raise last_error
 
+    def _provider(self, provider_id: str, items: list[TranslationItem], source: str, target: str) -> TranslatorProvider:
+        """The local translator has a model of its own for Japanese; the whole page decides."""
+        provider = self.providers[provider_id]
+        for_page = getattr(provider, "for_page", None)
+        return for_page([item.text for item in items], source, target) if for_page else provider
+
     async def is_fully_cached(
         self,
         provider_id: ProviderId,
@@ -75,7 +83,7 @@ class TranslatorManager:
     ) -> bool:
         """Return whether the primary provider can answer without being started."""
         items, _ = join_split_words(items, target)
-        provider = self.providers[provider_id]
+        provider = self._provider(provider_id, items, source, target)
         keys = [
             self.cache.translation_key(
                 provider_id,
@@ -89,12 +97,12 @@ class TranslatorManager:
         ]
         cached = await self.cache.get_translations(keys)
         return all(
-            key in cached and not has_target_script_violation(item.text, target, cached[key]) and not names_missing(item, cached[key], confirmed_only=True)
+            key in cached and not has_target_script_violation(item.text, target, cached[key]) and not names_missing(item, cached[key], target, confirmed_only=True)
             for item, key in zip(items, keys)
         )
 
     async def _translate_cached(self, provider_id: str, items: list[TranslationItem], source: str, target: str, on_text: Callable[[str, str], None] | None = None, fresh: bool = False, earlier: Sequence[tuple[str, str]] = ()) -> list[TranslationResult]:
-        provider = self.providers[provider_id]
+        provider = self._provider(provider_id, items, source, target)
         results: dict[str, TranslationResult] = {}
         missing: list[TranslationItem] = []
         keyed_items = [
@@ -114,7 +122,7 @@ class TranslatorManager:
         cached = {} if fresh else await self.cache.get_translations([key for _, key in keyed_items])
         for item, key in keyed_items:
             value = cached.get(key)
-            if value is None or has_target_script_violation(item.text, target, value) or names_missing(item, value, confirmed_only=True):
+            if value is None or has_target_script_violation(item.text, target, value) or names_missing(item, value, target, confirmed_only=True):
                 missing.append(item)
             else:
                 results[item.id] = TranslationResult(id=item.id, source_text=item.text, translated_text=value, cached=True)
@@ -125,7 +133,7 @@ class TranslatorManager:
 
             def early(item_id: str, text: str) -> None:
                 item = by_id[item_id]
-                if not names_missing(item, text) and not has_target_script_violation(item.text, target, text):
+                if not names_missing(item, text, target) and not has_target_script_violation(item.text, target, text):
                     on_text(item_id, text)
 
             streaming = {"on_text": early} if on_text and getattr(provider, "streams_text", False) else {}
@@ -135,11 +143,11 @@ class TranslatorManager:
             cache_values: list[tuple[str, str, str]] = []
             for result in translated:
                 item = by_id[result.id]
-                if result.success and names_missing(item, result.translated_text):
+                if result.success and names_missing(item, result.translated_text, target):
                     retry = (await provider.translate_batch([item], source, target))[0]
-                    if retry.success or names_missing(item, result.translated_text, confirmed_only=True):
+                    if retry.success or names_missing(item, result.translated_text, target, confirmed_only=True):
                         result = retry
-                    if names_missing(item, result.translated_text, confirmed_only=True):
+                    if names_missing(item, result.translated_text, target, confirmed_only=True):
                         result = result.model_copy(update={'success': False, 'error': '지정된 인명 표기가 번역에 반영되지 않았습니다.'})
                 if result.success and has_target_script_violation(result.source_text, target, result.translated_text):
                     result = result.model_copy(update={

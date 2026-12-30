@@ -36,7 +36,7 @@ from app.translators.chatgpt import ChatGPTProvider
 from app.translators.cli_provider import ProgramSignIn
 from app.translators.libretranslate import LibreTranslateProvider
 from app.translators.manager import TranslatorManager
-from app.translators.ollama import OllamaProvider
+from app.translators.local_ai import LocalAIProvider
 
 
 logging.basicConfig(level=logging.INFO, format='{"time":"%(asctime)s","level":"%(levelname)s","logger":"%(name)s","message":"%(message)s"}')
@@ -65,7 +65,8 @@ def build_services(settings: Settings) -> Services:
     secrets = SecretStore(settings.data_dir / "secrets")
     providers = {
         "libretranslate": LibreTranslateProvider(settings.libretranslate_url, settings.request_timeout_seconds),
-        "ollama": OllamaProvider(settings.ollama_url, settings.ollama_model, max(settings.request_timeout_seconds, 90)),
+        "ollama": LocalAIProvider(settings.ollama_url, settings.ollama_model, max(settings.request_timeout_seconds, 90),
+                                  lambda: preferences.reading),
     }
 
     def choice(service: str) -> Callable[[], tuple[str, str]]:

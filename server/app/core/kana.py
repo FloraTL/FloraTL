@@ -51,6 +51,40 @@ def kana_to_hangul(reading: str) -> str:
     return result
 
 
+_VOWELS = 'aiueo'
+_ROMAN = {'': 'あいうえお', 'k': 'かきくけこ', 'g': 'がぎぐげご', 's': 'さしすせそ', 'z': 'ざじずぜぞ', 't': 'たちつてと', 'd': 'だぢづでど',
+          'n': 'なにぬねの', 'h': 'はひふへほ', 'b': 'ばびぶべぼ', 'p': 'ぱぴぷぺぽ', 'm': 'まみむめも', 'r': 'らりるれろ'}
+_ROMAJI = {kana: stem + vowel for stem, row in _ROMAN.items() for kana, vowel in zip(row, _VOWELS)}
+_ROMAJI |= dict(zip('し じ ち ぢ つ づ ふ や ゆ よ わ を ゐ ゑ ん ゔ'.split(), 'shi ji chi ji tsu zu fu ya yu yo wa o i e n vu'.split()))
+_ROMAJI |= {kana + small: stem + vowel for kana, stem in zip('きぎしじちにひびぴみり', 'ky gy sh j ch ny hy by py my ry'.split())
+            for small, vowel in zip('ゃゅょ', 'auo')}
+_ROMAJI |= dict(zip('ふぁ ふぃ ふぇ ふぉ てぃ でぃ とぅ どぅ しぇ じぇ ちぇ うぃ うぇ うぉ ゔぁ ゔぃ ゔぇ ゔぉ'.split(),
+                    'fa fi fe fo ti di tu du she je che wi we wo va vi ve vo'.split()))
+
+
+def romaji(reading: str) -> list[str]:
+    """English choices for a reading, as names are usually written: Yuto before Yuuto."""
+    text = hiragana(reading)
+    full, short, i, double = '', '', 0, False
+    while i < len(text):
+        token = text[i:i+2] if text[i:i+2] in _ROMAJI else text[i]
+        i += len(token)
+        if token == 'っ':
+            double = True
+            continue
+        if token == 'ー':
+            continue
+        sound = _ROMAJI.get(token)
+        if sound is None:
+            return []
+        if double:
+            sound, double = ('t' if sound.startswith('ch') else sound[0]) + sound, False
+        full += sound
+        if not (token == 'う' and short[-1:] in ('o', 'u') or token == 'お' and short[-1:] == 'o'):
+            short += sound
+    return [value.capitalize() for value in dict.fromkeys((short, full)) if value] if not double else []
+
+
 def finish_hangul(text: str) -> str:
     """Spell one or two katakana that a model left in the middle of a Hangul word: 에ント리 becomes 엔트리."""
     def spelled(match: re.Match[str]) -> str:

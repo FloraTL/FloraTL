@@ -25,8 +25,10 @@ import zipfile
 from collections import deque
 from collections.abc import Callable
 from concurrent.futures import FIRST_EXCEPTION, ThreadPoolExecutor, wait
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path, PurePosixPath
+from urllib.parse import urlsplit
+from urllib.request import url2pathname
 
 from win32_graphics import AMD, list_adapters
 
@@ -39,13 +41,18 @@ WORKERS = 4
 PATIENCE = 600.0
 # CUDA 12 on Windows. An older driver loads the libraries and then fails.
 OLDEST_DRIVER = 528
-# What each kind of PC downloads: where it reads, and the translation model. "fast"
-# needs as much GPU memory as "medium" and is never recommended, because the smaller
-# model makes more mistakes. "small" works without a GPU too.
-MODES = {"large": ("nvidia", "7b"), "medium": ("cpu", "7b"), "fast": ("nvidia", "1.8b"), "small": ("cpu", "1.8b")}
-LARGE_MIB, MEDIUM_MIB = 7680, 5600
+# Where each kind of PC reads; the translation models are the same. "small" works without a GPU too.
+MODES = {"large": "nvidia", "small": "cpu"}
+# Until 0.7 a mode also chose the translation model.
+OLDER_MODES = {"fast": "large", "medium": "small"}
+# "for" of the translation model that every PC gets. One with "request" is downloaded only when the user asks for it.
+USUAL = "usual"
+# Reading and a small translation model together need this much GPU memory.
+LARGE_MIB = 5600
 # PaddlePaddle names CUDA 12 only for the RTX 30 series and later.
 OLDEST_ARCHITECTURE = 8.0
+# Translation models: those of this app, and those that the user brought.
+WEIGHTS = ("weights", "own")
 # Unpacked packages take more room than their downloads; both exist for a moment.
 UNPACKED = {"wheel": 1.7, "python": 4.0, "ollama": 2.0}
 SPARE_BYTES = 1 << 30
@@ -115,16 +122,15 @@ def find_gpu() -> Gpu | None:
 
 
 def suitable_mode(gpu: Gpu | None) -> str:
-    if gpu is None or gpu.mib < MEDIUM_MIB:
-        return "small"
     # PaddleOCR reads only on NVIDIA; Ollama translates on AMD too, through Vulkan.
-    return "large" if gpu.nvidia and gpu.mib >= LARGE_MIB and gpu.architecture >= OLDEST_ARCHITECTURE else "medium"
+    return "large" if gpu and gpu.nvidia and gpu.mib >= LARGE_MIB and gpu.architecture >= OLDEST_ARCHITECTURE else "small"
 
 
 def mode_of(record: dict) -> str:
-    """The mode of an installation; those before 0.5 have none and used the large model in any case."""
+    """The mode of an installation; those before 0.5 have none."""
     chosen = record.get("mode", {}).get("id")
-    return chosen if chosen in MODES else "medium" if record.get("engine", {}).get("for") == "cpu" else "large"
+    chosen = OLDER_MODES.get(chosen, chosen)
+    return chosen if chosen in MODES else "small" if record.get("engine", {}).get("for") == "cpu" else "large"
 
 
 def digest(path: Path, stopped: threading.Event | None = None):
@@ -173,6 +179,8 @@ def fetch(component: Component, folder: Path, stopped: threading.Event, report: 
             except OSError as error:
                 if error.errno == errno.ENOSPC or getattr(error, "winerror", 0) == 112:
                     raise SetupError("disk_full") from error
+                if component.url.startswith("file:"):
+                    raise SetupError("lost", component.name) from error
                 logger.warning("%s: %s", component.name, error)
             except http.client.HTTPException as error:
                 logger.warning("%s: %r", component.name, error)
@@ -313,6 +321,12 @@ class ComponentInstaller:
         # An interrupted installation goes on with the parts it was started for.
         begun = self._record.get("unfinished", {}).get("parts", "").split()
         self._chosen = tuple(part for part in PARTS if part in begun) or PARTS
+        # The one translation model that the user asked for, instead of those that suit this PC.
+        self._only = ""
+        self._brings: list[Component] = []
+        # A model that the user brought and that is not here yet, and what to remember about it.
+        self._own: Component | None = None
+        self._about: dict = {}
 
     # What there is
     @property
@@ -322,6 +336,10 @@ class ComponentInstaller:
     def look_for_gpu(self) -> None:
         self._gpu = self._find_gpu()
         self._gpu_known.set()
+
+    def is_heavy(self, size: int) -> bool:
+        """Whether a model is too large to stay on the graphics card beside the reading of letters."""
+        return size >> 20 > (self._gpu.mib // 2 if self._gpu else 2048)
 
     @property
     def recommended(self) -> str:
@@ -339,9 +357,26 @@ class ComponentInstaller:
         self._mark("mode", id=mode)
         return True
 
+    def _suits(self, item: Component) -> bool:
+        return item.only in ("", USUAL, MODES[self.mode])
+
+    def _weights(self) -> list[Component]:
+        return [item for item in self._all if item.kind == "weights"]
+
+    def _removed(self) -> list[str]:
+        """Models that the user deleted, which are not offered or installed again. Without any model all are."""
+        there = any(self._services.has_weights(item.sha256) for item in self._weights())
+        return self._record.get("removed", {}).get("models", "").split() if there else []
+
     def _components(self, *parts: str) -> list[Component]:
-        kinds = MODES[self.mode]
-        return [item for item in self._all if item.part in (parts or PARTS) and (not item.only or item.only in kinds)]
+        removed = self._removed()
+        return [item for item in self._all if item.part in (parts or PARTS) and self._suits(item) and item.name not in removed]
+
+    def _asked(self, *parts: str) -> list[Component]:
+        """What the installation that runs now is for."""
+        if not self._only:
+            return self._components(*parts)
+        return [item for item in self._brings if item.part in parts]
 
     def _target(self, item: Component) -> Path:
         if item.kind == "file":
@@ -355,9 +390,8 @@ class ComponentInstaller:
     def has(self, item: Component) -> bool:
         if item.kind == "weights":
             return self._services.has_translation_model(item.sha256)
-        if item.kind == "ollama":
-            # An Ollama of another version that already works is kept.
-            return self._target(item).is_file() and self._record.get(item.name, {}).get("sha256", item.sha256) == item.sha256
+        if item.kind == "own":
+            return self._services.has_model(item.name)
         return self._record.get(item.name, {}).get("sha256") == item.sha256 and not self._parked(item) and self._target(item).exists()
 
     def _parked(self, item: Component) -> bool:
@@ -373,7 +407,6 @@ class ComponentInstaller:
     def engine_ready(self) -> bool:
         """The engine was installed completely and passed its check."""
         engine = self._record.get("engine", {})
-        # Two modes can have the same files, but the engine must start again for the other translation model.
         applied = mode_of({"engine": engine, "mode": {"id": engine.get("mode")}})
         return applied == self.mode and engine.get("sha256") == self._engine_digest() and not self.missing("engine", "models")
 
@@ -387,14 +420,14 @@ class ComponentInstaller:
     def _have(self, item: Component) -> int:
         if item.name in self._received:
             return self._received[item.name]
-        if item.kind == "weights" and self._services.has_weights(item.sha256):
+        if item.kind in WEIGHTS and self._services.has_weights(item.sha256):
             return item.size
         part = self._downloads / f"{item.sha256[:16]}.part"
         return item.size if self.has(item) or self._parked(item) else min(item.size, part.stat().st_size) if part.is_file() else 0
 
     def status(self) -> dict:
         parts = [{"id": part, "total": sum(item.size for item in items), "done": sum(self._have(item) for item in items)}
-                 for part in PARTS for items in [self._components(part)]]
+                 for part in PARTS for items in [self._asked(part) if self.running else self._components(part)]]
         chosen = [part for part in parts if part["id"] in self._chosen]
         left = sum(part["total"] - part["done"] for part in chosen)
         now, speed = time.monotonic(), 0.0
@@ -403,12 +436,12 @@ class ComponentInstaller:
         if len(self._speed) > 1 and self._speed[-1][0] - self._speed[0][0] > 2:
             speed = max(0, self._speed[-1][1] - self._speed[0][1]) / (self._speed[-1][0] - self._speed[0][0])
         return {
-            "phase": self.phase, "running": self.running, "parts": parts, "chosen": list(self._chosen), "waiting": bool(self._lost),
+            "phase": self.phase, "running": self.running, "model": self._name(self._only), "parts": parts, "chosen": list(self._chosen), "waiting": bool(self._lost),
             "unfinished": "unfinished" in self._record,
             "seconds": round(left / speed) if speed and self.phase == "downloading" else None, "error": self.error,
             "gpu": self._gpu.name if self._gpu else "", "gpuKnown": self._gpu_known.is_set(),
             "mode": self.mode, "recommended": self.recommended,
-            "readsOnGpu": [name for name, (device, _) in MODES.items() if device == "nvidia"], "nvidia": bool(self._gpu and self._gpu.nvidia),
+            "readsOnGpu": [name for name, device in MODES.items() if device == "nvidia"], "nvidia": bool(self._gpu and self._gpu.nvidia),
             "free": shutil.disk_usage(self.root).free, "need": self._room(self.missing(*self._chosen)),
         }
 
@@ -423,15 +456,44 @@ class ComponentInstaller:
             os.replace(temporary, self._record_path)
 
     # Installing
-    def start(self, parts: tuple[str, ...] = PARTS) -> bool:
-        if self.running:
+    def start(self, parts: tuple[str, ...] = PARTS, model: str = "") -> bool:
+        """``model`` is the name of a single translation model to install, with Ollama when that is missing."""
+        own = self._own if self._own and self._own.name == model else None
+        only = own.name if own else next((item.name for item in self._weights() if self._name(item.name) == model), "")
+        if self.running or model and not only:
             return False
+        self._only = only
+        if only:
+            parts = ("translator",)
+            if not own:
+                self._keep_removed(only, False)
+            # Without what is here already, so that the bar counts only what arrives.
+            self._brings = [item for item in [*self._all, *([own] if own else [])]
+                            if item.part == "translator" and (item.kind not in WEIGHTS or item.name == only) and not self.has(item)]
         self._chosen = tuple(part for part in PARTS if part in parts)
         self._stopped.clear()
         self.phase, self.error = "checking", {}
         self._thread = threading.Thread(target=self._run, name="install-components", daemon=True)
         self._thread.start()
         return True
+
+    def start_own(self, item: Component, about: dict) -> bool:
+        """Install a model that the user brought. A file that this app knows is installed under its own name."""
+        if self.running:
+            return False
+        known = next((known for known in self._weights() if known.sha256 == item.sha256), None)
+        if known:
+            return self.start(model=self._name(known.name))
+        self._own, self._about = item, about
+        return self.start(model=item.name)
+
+    def _check_own(self) -> None:
+        """Only now is there time for the checksum of a file on this PC."""
+        item = self._own
+        if item and self._only == item.name and not item.sha256:
+            path = Path(url2pathname(urlsplit(item.url).path))
+            self._own = replace(item, sha256=digest(path, self._stopped).hexdigest())
+            self._brings = [self._own if other is item else other for other in self._brings]
 
     def pause(self, seconds: float = 0) -> None:
         self._stopped.set()
@@ -445,12 +507,14 @@ class ComponentInstaller:
                 self.look_for_gpu()
             if "mode" not in self._record:
                 self._mark("mode", id=self.mode)
-            if self._gpu and self._gpu.nvidia and self._gpu.driver < OLDEST_DRIVER and "engine" in self._chosen and MODES[self.mode][0] == "nvidia":
+            if self._gpu and self._gpu.nvidia and self._gpu.driver < OLDEST_DRIVER and "engine" in self._chosen and MODES[self.mode] == "nvidia":
                 raise SetupError("driver", str(self._gpu.driver))
             self._adopt()
-            missing = self.missing(*self._chosen)
+            self._check_own()
+            missing = [item for item in self._asked(*self._chosen) if not self.has(item)]
             self._require_room(missing)
-            self._mark("unfinished", parts=" ".join(self._chosen))
+            if not self._only:
+                self._mark("unfinished", parts=" ".join(self._chosen))
             touches_engine = "engine" in self._chosen and not self.engine_ready
             if touches_engine:
                 self._before()
@@ -459,15 +523,19 @@ class ComponentInstaller:
                 missing = self.missing(*self._chosen)
             self.phase = "downloading"
             self._speed.clear()
-            weights = self._get_all([item for item in missing if item.kind != "weights" or not self._services.has_weights(item.sha256)])
+            weights = self._get_all([item for item in missing if item.kind not in WEIGHTS or not self._services.has_weights(item.sha256)])
             self.phase = "finishing"
             for item in missing:
                 if item.kind == "weights":
-                    self._services.add_translation_model(weights, item.sha256)
+                    self._services.add_translation_model(weights.get(item.sha256), item.sha256)
+                elif item.kind == "own":
+                    self._services.add_own_model(weights.get(item.sha256), item.sha256, item.name, self._about)
+                    self._own = None
             if touches_engine:
                 self._check()
-                self._mark("engine", sha256=self._engine_digest(), mode=self.mode, **{"for": MODES[self.mode][0]})
-            self._mark("unfinished")
+                self._mark("engine", sha256=self._engine_digest(), mode=self.mode, **{"for": MODES[self.mode]})
+            if not self._only:
+                self._mark("unfinished")
             self.phase = "done"
         except Paused:
             self.phase = "paused"
@@ -530,27 +598,57 @@ class ComponentInstaller:
         self._mark(name)
         shutil.rmtree(self.parked_dir / name, ignore_errors=True)
 
+    # Single translation models
+    def _name(self, file: str) -> str:
+        """The name that Ollama and the settings know a file by."""
+        # Not at the top: the engine's process reads this file before it can find the server's.
+        from app.core.local_model import LOCAL_MODELS
+        item = next((item for item in self._weights() if item.name == file), None)
+        return LOCAL_MODELS[item.sha256].name if item and item.sha256 in LOCAL_MODELS else file
+
+    def models(self) -> list[dict]:
+        ollama = sum(item.size - self._have(item) for item in self._all if item.kind == "ollama")
+        known = [{"name": self._name(item.name), "installed": self.has(item), "bytes": item.size if self._services.has_weights(item.sha256) else 0,
+                  "left": item.size - self._have(item) + ollama, "usual": item.only == USUAL} for item in self._weights()]
+        own = [{"name": name, "installed": True, "left": 0, "usual": False, "own": True, **about} for name, about in self._services.own_models().items()]
+        coming = self._own
+        if coming:
+            own.append({"name": coming.name, "installed": False, "usual": False, "own": True, **self._about, "bytes": 0, "left": coming.size - self._have(coming) + ollama})
+        return [*known, *own]
+
+    def forget_own(self) -> None:
+        """The user no longer wants the model that is not here yet."""
+        if not self.running:
+            self._own, self._only, self.phase = None, "", "idle"
+
+    def _keep_removed(self, file: str, removed: bool) -> None:
+        names = [name for name in self._record.get("removed", {}).get("models", "").split() if name != file]
+        self._mark("removed", models=" ".join([*names, file] if removed else names))
+
+    def remove_model(self, name: str) -> None:
+        if self.running:
+            raise SetupError("other", "installing")
+        if name in self._services.own_models():
+            return self._services.remove_own_model(name)
+        item = next(item for item in self._weights() if self._name(item.name) == name)
+        self._services.remove_translation_model(item.sha256)
+        self._keep_removed(item.name, True)
+
     # What only other modes use
     def _unused(self, *parts: str) -> list[Component]:
         used = {item.name for item in self._components(*parts)}
         return [item for item in self._all if item.part in parts and item.name not in used]
-
-    def _unused_weights(self) -> list[Component]:
-        return [item for item in self._unused("translator") if item.kind == "weights" and self._services.has_weights(item.sha256)]
 
     def unused_bytes(self) -> dict[str, int]:
         """What is kept so that going back to another mode needs no download, by the folder it is in."""
         return {
             "parked": sum(path.stat().st_size for path in self.parked_dir.rglob("*") if path.is_file()),
             "models": sum(item.size for item in self._unused("models") if self.has(item)),
-            "ollama": sum(item.size for item in self._unused_weights()),
         }
 
     def remove_unused(self) -> None:
         if self.running:
             raise SetupError("other", "installing")
-        for item in self._unused_weights():
-            self._services.remove_translation_model(item.sha256)
         for item in self._unused("models"):
             if item.name in self._record:
                 self._mark(item.name)
@@ -584,8 +682,9 @@ class ComponentInstaller:
         if free < need:
             raise SetupError("disk", f"{(need - free) / (1 << 30):.1f}GB")
 
-    def _get_all(self, missing: list[Component]) -> Path | None:
-        weights: list[Path] = []
+    def _get_all(self, missing: list[Component]) -> dict[str, Path]:
+        """Returns the downloaded weights by their SHA-256; everything else is in its place already."""
+        weights: dict[str, Path] = {}
         # Two files with the same content would be written to one place at the same time.
         turns = {item.sha256: threading.Lock() for item in missing}
 
@@ -604,8 +703,8 @@ class ComponentInstaller:
             path = fetch(item, self._downloads, self._stopped, report, waiting)
             if self._stopped.is_set():
                 raise Paused
-            if item.kind == "weights":
-                weights.append(path)
+            if item.kind in WEIGHTS:
+                weights[item.sha256] = path
             else:
                 self._put(item, path)
 
@@ -620,7 +719,7 @@ class ComponentInstaller:
                 self._stopped.set()  # The others keep what they have and go on next time.
                 pool.shutdown(cancel_futures=True)
                 raise Paused if paused else failed[0]
-        return weights[0] if weights else None
+        return weights
 
     def _put(self, item: Component, path: Path) -> None:
         information = ""

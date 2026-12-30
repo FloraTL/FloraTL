@@ -7,6 +7,8 @@ from __future__ import annotations
 import re
 from collections.abc import Callable
 
+from app.core.local_model import LOCAL_MODELS, OWN_MODEL_NAME
+
 # Korean can only be translated into: the reader does not know its letters.
 SOURCE_LANGUAGES = ("auto", "en", "ja", "zh", "zh-TW")
 TARGET_LANGUAGES = ("en", "ko", "ja", "zh", "zh-TW")
@@ -14,11 +16,17 @@ TARGET_LANGUAGES = ("en", "ko", "ja", "zh", "zh-TW")
 CLOUD_SERVICES = ("chatgpt", "antigravity")
 PROVIDERS = ("libretranslate", "ollama", *CLOUD_SERVICES)
 
+# The value of a language that has no local model of its own.
+USUAL_MODEL = "default"
+_LOCAL = tuple(model.name for model in LOCAL_MODELS.values())
+
 DEFAULTS: dict[str, object] = {
     "provider": "ollama", "sourceLanguage": "auto", "targetLanguage": "ko", "readingDirection": "ltr",
     # What the services offer is asked when they are connected. Without an effort the service decides.
     "chatgptModel": "", "chatgptEffort": "",
     "antigravityModel": "", "antigravityEffort": "medium",
+    # Local models: the usual one, and those for one source language. Empty takes what is recommended.
+    "localModel": "", "localModelJa": "", "localModelEn": "", "localModelZh": "",
     "fallbackEnabled": False, "continueOnPageTurn": True, "freshForgetsNames": False, "mangaMode": True, "minConfidence": 0.35,
     # Writing outside the balloons: sound effects, signs and what is written on the artwork.
     "backgroundText": "large",
@@ -43,6 +51,11 @@ def _matches(pattern: str) -> Callable[[object], bool]:
     return lambda value: isinstance(value, str) and re.fullmatch(pattern, value) is not None
 
 
+def _is_model(*others: str) -> Callable[[object], bool]:
+    """One of this app's models, or one that the user brought."""
+    return lambda value: isinstance(value, str) and (value in (*others, *_LOCAL) or OWN_MODEL_NAME.fullmatch(value) is not None)
+
+
 def _is_flag(value: object) -> bool:
     return isinstance(value, bool)
 
@@ -53,6 +66,7 @@ _VALID: dict[str, Callable[[object], bool]] = {
     "chatgptModel": _matches(r"[A-Za-z0-9._:-]{0,100}"), "chatgptEffort": _matches(r"[a-z]{0,20}"),
     "antigravityModel": _matches(r"([A-Za-z0-9][A-Za-z0-9._-]{0,99})?"), "antigravityEffort": _matches(r"[a-z]{0,20}"), "sourceLanguage": _one_of(*SOURCE_LANGUAGES),
     "targetLanguage": _one_of(*TARGET_LANGUAGES), "readingDirection": _one_of("ltr", "rtl"),
+    "localModel": _is_model(""), **{f"localModel{language}": _is_model("", USUAL_MODEL) for language in ("Ja", "En", "Zh")},
     "fallbackEnabled": _is_flag, "continueOnPageTurn": _is_flag, "freshForgetsNames": _is_flag, "mangaMode": _is_flag, "restoreBackground": _is_flag,
     "backgroundText": _one_of("all", "large", "none"),
     "minConfidence": lambda value: isinstance(value, (int, float)) and not isinstance(value, bool) and 0 <= value <= 1,

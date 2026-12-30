@@ -1,9 +1,9 @@
 "use strict";
 /** The works and the names in them. Everything typed stays here until it is saved. */
-const namesScreen = ({ T, api, main, esc, fill, button, goButton, report, toast, draw }) => {
+const namesScreen = ({ T, api, main, esc, fill, button, goButton, report, toast, draw, target }) => {
   const TABS = { candidate: "waiting", confirmed: "known", rejected: "dropped" };
   const SEARCH_FROM = 10, ASK_AT_ONCE = 10;
-  let works = null, id = "", names = [], tab = "candidate", panel = "", merging = null, query = "", asking = "", before = "";
+  let works = null, id = "", names = [], tab = "candidate", panel = "", merging = null, query = "", asking = "", before = "", language = "ko";
   const drafts = new Map(), chosen = new Set();
 
   const work = () => works.find(item => item.id === id);
@@ -12,16 +12,20 @@ const namesScreen = ({ T, api, main, esc, fill, button, goButton, report, toast,
   const shownNames = () => names.filter(name => name.status === tab);
   const spelling = name => drafts.get(name.source_text) ?? name.target_text;
   const found = name => [name.source_text, name.reading, spelling(name)].some(text => text.includes(query.trim()));
-  const unread = () => names.filter(name => name.status === "candidate" && !name.reading && !name.target_text && !name.suggestions.length);
+  /** Every language has spellings of its own; the ones for the pages being read are shown. */
+  const say = (text, values = {}) => fill(text, { language: T.read.languages[language], ...values });
+  // The model is only asked how a name is spelled in Korean.
+  const unread = () => language !== "ko" ? [] : names.filter(name => name.status === "candidate" && !name.reading && !name.target_text && !name.suggestions.length);
   const ofWork = (act, text, part = "") => button(act, text, "", part, "quiet");
   const forget = () => { drafts.clear(); chosen.clear(); panel = ""; merging = null; };
 
   async function load() {
+    if (target() !== language) { language = target(); forget(); }
     const list = await api.all_works();
     if (!list) return draw(); // Between two engines; the next round asks again.
     if (!list.some(item => item.id === id)) { id = list[0]?.id ?? ""; forget(); }
-    const asked = id, answer = asked ? await api.work_names(asked) : null;
-    if (asked !== id) return;
+    const asked = id, spoken = language, answer = asked ? await api.work_names(asked, spoken) : null;
+    if (asked !== id || spoken !== language) return;
     works = list; names = answer?.names ?? [];
     for (const source of chosen) if (!shownNames().some(name => name.source_text === source)) chosen.delete(source);
     draw();
@@ -36,7 +40,7 @@ const namesScreen = ({ T, api, main, esc, fill, button, goButton, report, toast,
     toast(done.replace(/\{(\w+)\}/g, (_, name) => values[name] ?? ""), T.names.undo);
   }
   const save = (entries, done, values) => change(async () => {
-    const answer = await api.change_work(id, { entries });
+    const answer = await api.change_work(id, { entries, language });
     if (answer.ok) for (const entry of entries) drafts.delete(entry.source_text);
     return answer;
   }, done, values);
@@ -61,7 +65,7 @@ const namesScreen = ({ T, api, main, esc, fill, button, goButton, report, toast,
       const list = works.map(item => `<button class="work" id="nameWork-${item.id}" data-act="nameWork" data-part="${item.id}" ${item === now ? 'aria-current="true"' : ""}><span>${label(item)}</span>
         ${item.candidates ? `<i aria-label="${fill(T.home.candidates, { n: item.candidates })}">${item.candidates}</i>` : ""}</button>`).join("");
       return `<div class="page wide names">${head}<div class="split"><div class="works" role="group" aria-label="${t.works}">${list}</div>
-        <div class="work-page">${screen.heading(now)}${screen.panel(now)}${screen.table()}</div></div></div>`;
+        <div class="work-page">${screen.heading(now)}${screen.panel(now)}${language === "ko" ? "" : `<p><small>${say(t.otherLanguage)}</small></p>`}${screen.table()}</div></div></div>`;
     },
 
     heading(now) {
@@ -103,7 +107,7 @@ const namesScreen = ({ T, api, main, esc, fill, button, goButton, report, toast,
         const options = tab === "candidate" ? name.options.filter(option => option !== value) : [];
         return `<div class="name" data-source="${source}" ${found(name) ? "" : "hidden"}><input type="checkbox" id="pick-${source}" ${chosen.has(name.source_text) ? "checked" : ""} aria-label="${fill(t.pick, { name: name.source_text })}">
           <div lang="ja"><b>${source}</b><small>${name.reading ? esc(name.reading) : `<span lang="ko">${t.noReading}</span>`}</small></div>
-          <div class="to"><input class="field" id="spell-${source}" maxlength="100" value="${esc(value)}" placeholder="${t.korean}" aria-label="${fill(t.koreanOf, { name: name.source_text })}">
+          <div class="to"><input class="field" id="spell-${source}" maxlength="100" value="${esc(value)}" placeholder="${say(t.spelling)}" aria-label="${say(t.spellingOf, { name: name.source_text })}">
           ${options.length ? `<div class="options">${options.map((option, index) => `<button id="option-${index}-${source}" data-act="nameOption" data-part="${source}" data-value="${esc(option)}">${esc(option)}</button>`).join("")}</div>` : ""}</div>
           <small>${name.count ? fill(t.seen, { n: name.count }) : ""}</small>${name.sentence ? `<small class="sentence" lang="ja">${esc(name.sentence)}</small>` : ""}</div>`;
       };
@@ -112,7 +116,7 @@ const namesScreen = ({ T, api, main, esc, fill, button, goButton, report, toast,
           <div class="row">${tab === "confirmed" ? "" : goButton("nameDecide", t.register, picked ? "" : "disabled", "confirmed")}${tab === "rejected" ? "" : button("nameDecide", t.notName, picked ? "" : "disabled", "rejected")}</div></div>${ask}${rows.map(line).join("")}`
           : `<p class="none">${tab === "candidate" ? t.noneWaiting : t.none}</p>`}
         <form class="add" data-form="add"><input class="field" id="add-source" maxlength="80" value="${esc(drafts.get("+source") ?? "")}" placeholder="${t.sourceExample}" aria-label="${t.source}">
-          <input class="field" id="add-target" maxlength="100" value="${esc(drafts.get("+target") ?? "")}" placeholder="${t.koreanExample}" aria-label="${t.korean}"><button class="btn">${t.add}</button></form></div>`;
+          <input class="field" id="add-target" maxlength="100" value="${esc(drafts.get("+target") ?? "")}" placeholder="${say(t.spellingExample, { example: t.examples[language] })}" aria-label="${say(t.spelling)}"><button class="btn">${t.add}</button></form></div>`;
     },
 
     actions: {
@@ -123,7 +127,7 @@ const namesScreen = ({ T, api, main, esc, fill, button, goButton, report, toast,
       async nameDecide(data) {
         const picked = shownNames().filter(name => chosen.has(name.source_text));
         const blank = data.part === "confirmed" && picked.find(name => !spelling(name).trim());
-        if (blank) { toast(T.names.blank); return document.getElementById(`spell-${blank.source_text}`).focus(); }
+        if (blank) { toast(say(T.names.blank)); return document.getElementById(`spell-${blank.source_text}`).focus(); }
         const entries = picked.map(name => ({ ...name, target_text: spelling(name).trim(), status: data.part, locked: true }));
         await save(entries, data.part === "confirmed" ? T.names.registered : T.names.taken, { n: entries.length });
       },
@@ -148,7 +152,7 @@ const namesScreen = ({ T, api, main, esc, fill, button, goButton, report, toast,
         await screen.actions.nameInto({ part: into });
       },
       async nameInto(data) {
-        const there = (await api.work_names(data.part))?.names ?? [], clashes = [];
+        const there = (await api.work_names(data.part, language))?.names ?? [], clashes = [];
         for (const name of names) {
           const other = there.find(item => item.source_text === name.source_text);
           if (name.status === "confirmed" && other?.status === "confirmed" && other.target_text !== name.target_text) clashes.push({ source: name.source_text, choices: [other.target_text, name.target_text] });
@@ -159,7 +163,7 @@ const namesScreen = ({ T, api, main, esc, fill, button, goButton, report, toast,
       async nameMerge() {
         const from = id, { into, picks } = merging;
         await change(async () => {
-          const answer = await api.merge_works(from, into, picks);
+          const answer = await api.merge_works(from, into, picks, language);
           if (answer.ok) id = into;
           return answer;
         }, T.names.merged);
@@ -204,7 +208,7 @@ const namesScreen = ({ T, api, main, esc, fill, button, goButton, report, toast,
           document.getElementById(`pick-${name.source_text}`).checked = true;
           for (const status of ["confirmed", "rejected"]) main.querySelector(`#nameDecide-${status}`).disabled = false;
         }
-        else if (!value.trim()) { drafts.delete(name.source_text); toast(T.names.blank); }
+        else if (!value.trim()) { drafts.delete(name.source_text); toast(say(T.names.blank)); }
         else if (value.trim() !== name.target_text) return save([{ ...name, target_text: value.trim(), locked: true }], T.names.saved, { name: value.trim() });
       } else return;
       draw();
@@ -217,7 +221,7 @@ const namesScreen = ({ T, api, main, esc, fill, button, goButton, report, toast,
         return change(() => api.change_work(id, { title }), T.names.renamed);
       }
       const source_text = (drafts.get("+source") ?? "").trim(), target_text = (drafts.get("+target") ?? "").trim();
-      if (!source_text || !target_text) return toast(T.names.addBoth);
+      if (!source_text || !target_text) return toast(say(T.names.addBoth));
       const known = names.find(name => name.source_text === source_text) ?? { source_text };
       drafts.delete("+source"); drafts.delete("+target"); tab = "confirmed";
       await save([{ ...known, target_text, status: "confirmed", locked: true }], T.names.saved, { name: target_text });

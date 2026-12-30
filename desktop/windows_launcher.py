@@ -58,7 +58,7 @@ def run_engine_check(root: Path, output: Path, job: Job | None = None, seconds: 
     """Run every model once in the installed engine. The first run is slow, so users do not wait for it later."""
     output.unlink(missing_ok=True)
     process = subprocess.Popen(
-        [*engine_program(root), "--smoke-test", str(output)], env={**os.environ, **engine_environment(root), "WIT_DESKTOP_HOME": str(root)},
+        [*engine_program(root), "--smoke-test", str(output.absolute())], env={**os.environ, **engine_environment(root), "WIT_DESKTOP_HOME": str(root)},
         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=0x08000000)
     if job is not None:
         job.add(int(process._handle))  # type: ignore[attr-defined]
@@ -83,7 +83,7 @@ def check_engine(root: Path, job: Job) -> None:
 
 def smoke_test(output_path: Path) -> int:
     """Check the engine without reusing or stopping a running release."""
-    root = local_dir()
+    root, output_path = local_dir(), output_path.absolute()
     if frozen():
         prepare_files(root)
         return 1 if run_engine_check(root, output_path).get("error") else 0

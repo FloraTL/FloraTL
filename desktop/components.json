@@ -146,8 +146,8 @@
 {"name": "charspot_base.onnx", "version": "b5c0f3a2", "kind": "file", "to": "models/reading/charspot_base.onnx", "url": "https://huggingface.co/muscgab/manga-ocr-charspot-base/resolve/7c923948cd77515fdec9c09c1d11d77ca318ac2c/model_fast.onnx", "size": 177245692, "sha256": "b5c0f3a20efe42569be2ea21d2a1cc4a976665736d772f01ac543f3ef74d7c2c"}
 ],
 "translator": [
-{"name": "ollama", "version": "0.32.14", "kind": "ollama", "url": "https://github.com/ollama/ollama/releases/download/v0.32.14/ollama-windows-amd64.zip", "size": 1459874325, "sha256": "5ae5bca5f0d297f5e35665e01db399a69a8eac3f8fad89cd9d2531fd495c9457"},
-{"name": "Hy-MT3-7B.i1-IQ3_S.gguf", "version": "94268101", "kind": "weights", "for": "7b", "url": "https://huggingface.co/mradermacher/Hy-MT3-7B-i1-GGUF/resolve/9426810141f5ab1052a4e623bb12f4f30879c83d/Hy-MT3-7B.i1-IQ3_S.gguf", "size": 3456012896, "sha256": "eb0a6b0226494593faeff0575fb1675fd1880694b3268244c1e960b50089a28c"},
-{"name": "Hy-MT3-1.8B-Q4_K_M.gguf", "version": "02969629", "kind": "weights", "for": "1.8b", "url": "https://huggingface.co/tencent/Hy-MT3-1.8B-GGUF/resolve/02969629feae5b30a9c084179517a5de188f8862/Hy-MT3-1.8B-Q4_K_M.gguf", "size": 1348432160, "sha256": "bae6e591103654ff43ef0de7d1492f6e6df1f955505f6bb2cc52e86fc399a942"}
+{"name": "ollama", "version": "0.40.26", "kind": "ollama", "url": "https://github.com/ollama/ollama/releases/download/v0.40.26/ollama-windows-amd64.zip", "size": 1812044673, "sha256": "29af00634c3e9122d0c48bc4973b96b5a1fd62ce359b0a25043c36c522bfc891"},
+{"name": "Hy-MT3-1.8B-Q4_K_M.gguf", "version": "02969629", "kind": "weights", "for": "usual", "url": "https://huggingface.co/tencent/Hy-MT3-1.8B-GGUF/resolve/02969629feae5b30a9c084179517a5de188f8862/Hy-MT3-1.8B-Q4_K_M.gguf", "size": 1348432160, "sha256": "bae6e591103654ff43ef0de7d1492f6e6df1f955505f6bb2cc52e86fc399a942"},
+{"name": "Hy-MT3-7B.i1-IQ3_S.gguf", "version": "94268101", "kind": "weights", "for": "request", "url": "https://huggingface.co/mradermacher/Hy-MT3-7B-i1-GGUF/resolve/9426810141f5ab1052a4e623bb12f4f30879c83d/Hy-MT3-7B.i1-IQ3_S.gguf", "size": 3456012896, "sha256": "eb0a6b0226494593faeff0575fb1675fd1880694b3268244c1e960b50089a28c"}
 ]
 }

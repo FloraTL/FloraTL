@@ -101,6 +101,10 @@ def names_in(text: str, known: Iterable[str]) -> set[str]:
     return found
 
 
+def is_kanji(name: str) -> bool:
+    return bool(_RUN.fullmatch(name))
+
+
 def is_called(text: str, reading: str) -> bool:
     """Whether ``text`` calls someone in hiragana: へいすけ…？ or みやぎくん！
 

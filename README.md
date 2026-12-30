@@ -63,18 +63,19 @@ flowchart LR
 
 - Windows 10 (1809 or later) or 11, 64-bit
 - Google Chrome
-- An internet connection and disk space for the installation. The table below shows the download sizes. Once installed, FloraTL takes up a little more (about 11 GB for the 8 GB setup).
+- An internet connection and disk space for the installation. The table below shows the download sizes. Once installed, FloraTL takes up a little more (about 9 GB for the NVIDIA setup).
 
 You do not need a graphics card. The app picks a setup that suits your PC during installation, and you can change it later in `설정` (Settings).
 
-| Setup | Reading text | Translation model | Download |
-|---|---|---|---:|
-| NVIDIA with 8 GB or more (RTX 30 series or later) | Graphics card | Hy-MT3 7B | about 8.9 GB |
-| 6 GB graphics card, AMD with 6 GB or more | CPU | Hy-MT3 7B | about 5.8 GB |
-| NVIDIA with 6 GB, fast (RTX 30 series or later) | Graphics card | Hy-MT3 1.8B | about 6.8 GB |
-| 3 GB graphics card, integrated graphics | CPU | Hy-MT3 1.8B | about 3.7 GB |
+| Setup | Reads text on | Download |
+|---|---|---:|
+| NVIDIA with 6 GB or more (RTX 30 series or later) | Graphics card | about 7.1 GB |
+| Any other PC (AMD, integrated graphics, no graphics card) | CPU | about 4.0 GB |
 
-- The 1.8B model is lighter and faster, but makes more mistakes than 7B.
+- Both setups use the same translation model, Hy-MT3 1.8B.
+- Hy-MT3 7B is more accurate than 1.8B, but takes about four times as long to translate. If you want it, download it in the storage screen (3.5 GB, 8 GB of graphics memory or more recommended).
+- Choose the usual model and those for Japanese, English and Chinese in `번역 설정` (Translation settings), and download or delete each model in `저장 공간` (Storage).
+- You can also bring another translation model. In the app's storage screen (저장 공간), enter a Hugging Face address or choose a GGUF file on your PC. The app has not checked such a model, so its quality and terms of use are yours to check.
 - Reading text on an NVIDIA graphics card needs driver 528 or later.
 - So far, only the NVIDIA 8 GB setup has been tested on real hardware.
 
@@ -110,7 +111,7 @@ The extension now connects to the app automatically. It is updated together with
 | Translate again from scratch | `기록 없이 다시 번역` in the popup |
 | Change the reading direction for webtoons or Japanese comics | `읽는 방향` in the popup |
 | Translate a favorite site as soon as it opens | `이 사이트는 열자마자 항상 자동 번역` in the popup |
-| Decide how a name is spelled in Korean | `이름 후보` in the popup, or `작품·이름` in the app |
+| Decide how a name is spelled, separately for each language you translate into | `이름 후보` in the popup, or `작품·이름` in the app |
 | Choose the model and effort of ChatGPT or Gemini | `번역 설정` → `모델`, `효율` in the app |
 | Choose whether to translate sound effects and signs | `번역 설정` → `배경 글자` in the app |
 | Choose whether AI redraws the picture where letters were erased | `번역 설정` → `배경 복원` in the app |
