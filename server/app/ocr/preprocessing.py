@@ -10,9 +10,9 @@ from app.models.schemas import OCRPreprocessOptions
 def load_and_validate_image(data: bytes, max_pixels: int) -> Image.Image:
     image = Image.open(BytesIO(data))
     if image.format not in {"PNG", "JPEG", "WEBP"}:
-        raise ValueError("PNG, JPEG 또는 WebP 이미지만 지원합니다.")
+        raise ValueError("Only PNG, JPEG and WebP")
     if image.width * image.height > max_pixels:
-        raise ValueError("이미지 해상도가 제한을 초과합니다.")
+        raise ValueError(say("api.tooManyPixels"))
     image.load()
     return image.convert("RGB")
 

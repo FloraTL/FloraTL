@@ -6,6 +6,7 @@ import { cropCapture, picturesInReadingOrder, remapImageResponse, stitchNativeCa
 import { followsTab, followTab, forgetTab, loadNewVersion, resumeTabs } from "./newVersion";
 import { captureRequestedTab } from './safeCapture';
 import { waitForStart } from "./startRequest";
+import { texts } from "../shared/texts";
 
 /** The server decides; the copy in the settings is what open tabs listen to. */
 async function rememberTranslationState(enabled: boolean): Promise<void> {
@@ -22,14 +23,14 @@ let currentJobTab: number | undefined;
 
 async function activeTab(): Promise<chrome.tabs.Tab> {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  if (!tab?.id) throw new Error("활성 탭을 찾을 수 없습니다.");
+  if (!tab?.id) throw new Error(texts().error.noTab);
   return tab;
 }
 
 async function sendContentAction(tab: chrome.tabs.Tab, action: "images" | "fresh" | "select" | "toggle") {
   const url = tab.url ?? "";
   if (!/^https?:\/\//i.test(url)) {
-    throw new Error("이 페이지에서는 확장을 사용할 수 없습니다. 일반 웹사이트(https:// 또는 http://)를 연 뒤 다시 시도하세요.");
+    throw new Error(texts().error.notHere);
   }
   try {
     return await chrome.tabs.sendMessage(tab.id!, { type: "CONTENT_ACTION", action });
@@ -43,6 +44,8 @@ async function sendContentAction(tab: chrome.tabs.Tab, action: "images" | "fresh
 
 chrome.runtime.onMessage.addListener((message: RuntimeMessage, sender, sendResponse) => {
   (async () => {
+    // Chrome may have just started this background: errors need their language.
+    await getSettings();
     if (message.type === "RUN_ACTION") {
       if (message.action === "cancel") {
         if (!currentJobId) return { cancelled: false };

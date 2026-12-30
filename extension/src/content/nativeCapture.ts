@@ -50,7 +50,7 @@ export function visibleMangaCanvasSelection(): CaptureSelection | undefined {
 
 function pageOf(canvas: HTMLCanvasElement, screen: CaptureRect): NativeCanvasPage {
   const imageDataUrl = canvas.toDataURL("image/png");
-  if (!/^data:image\/png;base64,/.test(imageDataUrl)) throw new Error("캔버스 PNG를 만들지 못했습니다.");
+  if (!/^data:image\/png;base64,/.test(imageDataUrl)) throw new Error("The canvas gave no PNG");
   return { image_data_url: imageDataUrl, screen, pixel_width: canvas.width, pixel_height: canvas.height };
 }
 

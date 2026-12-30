@@ -1,0 +1,305 @@
+{
+  "language": {
+    "name": "English",
+    "tag": "en",
+    "font": "'Segoe UI Variable Text','Segoe UI',sans-serif",
+    "head": "Georgia,'Noto Serif',serif",
+    "wizard": "Default.isl"
+  },
+  "app": {
+    "native": {
+      "noWebView": "This window needs the Microsoft Edge WebView2 Runtime.\n\nInstall it from https://developer.microsoft.com/microsoft-edge/webview2/ and start the app again.",
+      "windowFailed": "The window could not be opened.\n\n{detail}\n\nDetails are in window.log in the logs folder."
+    },
+    "nav": { "label": "Screens", "home": "Home", "names": "Works & names", "fonts": "Fonts", "read": "Translation", "link": "Chrome", "disk": "Storage", "set": "Settings" },
+    "home": {
+      "preparing": "Getting ready", "preparingText": "Starting the translation engine.",
+      "on": "Translation is on", "onText": "Click the flower to turn it off.", "power": "Translation", "turnOn": "Turn translation on", "turnOff": "Turn translation off", "working": "Translating now.",
+      "off": "Translation is off", "offText": "Click the flower to turn it on. While it is off, the graphics card is not used.", "emptying": "Freeing memory.",
+      "turningOff": "Stopping the current translation.", "turningOn": "Turning translation on.", "freeing": "Unloading the models from the graphics card.",
+      "failed": "The translation engine stopped", "failedText": "It was restarted several times but closed right away.",
+      "port": "The translator is already running", "portText": "If a window of an older version is open, close it and start again.",
+      "stopped": "The translation engine is off",
+      "noModel": "This PC has no translation model yet.", "getModel": "Get the model", "halted": "The translation model was not fully downloaded.",
+      "newModel": "A new model translates Japanese faster and more naturally.", "newModelText": "It is a download of about {size}. Until then, the current model is used.",
+      "books": "Recently translated", "noBooks": "When names turn up in a comic you translate, the work appears here.",
+      "candidates": { "one": "{n} name to check", "other": "{n} names to check" }
+    },
+    "start": {
+      "go": "Start translating", "onAndGo": "Turn on and translate", "busy": "Translating", "text": "Translates the comic you have open in Chrome.",
+      "asked": "Telling Chrome. If Chrome was idle, this can take about a minute.", "started": "Translating on {site}.", "working": "Translating the comic you are reading.",
+      "done": "Translated the page you had open on {site}.", "goesOn": "Turn the page and it keeps translating.",
+      "free": "Unload models", "freeText": "Frees memory now and leaves translation on. The models load again with the next page.",
+      "noAnswer": "Chrome did not answer. Check that Chrome is open and try again.", "noChrome": "Connect Chrome to start translating from here."
+    },
+    "setup": {
+      "title": "One install and you are ready", "intro": "This downloads every program and model needed for translation into this app's folder. No other Windows settings are changed.",
+      "update": "The new version needs a few files", "updateText": "Your models, names and settings are kept. Translation pauses until this is done.",
+      "download": "Download size", "about": "About {size}", "space": "Free space", "enough": "{size}, enough", "short": "{size}, but {need} is needed",
+      "graphics": "Graphics card", "looking": "Checking", "noGraphics": "No NVIDIA or AMD graphics card. Text is read with the CPU.",
+      "start": "Install everything", "where": "If you close the app or lose the connection, the download continues where it stopped.",
+      "checking": "Checking this PC", "downloading": "Installing", "finishing": "Running a last check", "finishingText": "Each model is run once. This can take a few minutes.",
+      "paused": "Paused", "failed": "The installation did not finish", "waiting": "Waiting for the internet connection.", "minutes": { "one": "About {n} minute left", "other": "About {n} minutes left" }, "soon": "Almost done", "progress": "Installation progress",
+      "engine": "Text reader", "engineText": "Python, PaddleOCR and the libraries they need", "models": "Reading and background models", "modelsText": "They read the original text and repaint what was erased",
+      "translator": "Local AI translation", "translatorText": "Ollama and the translation model Hy-MT3 1.8B", "done": "Done",
+      "pc": "Setup for this PC", "suits": "Recommended for this PC", "needsNvidia": "Needs NVIDIA", "changeLater": "You can change this later in Settings.", "change": "Switch to this setup",
+      "changeText": "Only missing files are downloaded, and translation pauses until that is done. Files in use now are kept, so switching back needs no download. Names and settings stay as they are.",
+      "modes": {
+        "large": "NVIDIA with 6GB or more", "largeText": "Text is read with the graphics card, which is fast and accurate. RTX 30 series or newer.",
+        "small": "Any other PC", "smallText": "Text is read with the CPU. Works with AMD or integrated graphics, or without a graphics card."
+      },
+      "pause": "Pause", "goOn": "Resume", "retry": "Try again", "keeps": "Finished downloads are kept.",
+      "errors": {
+        "disk": "You need {detail} more storage space. Free some space and try again.", "disk_full": "Storage is full. Free some space and try again.",
+        "driver": "The NVIDIA driver is too old ({detail}). Update it to 528 or newer and try again.",
+        "offline": "No internet connection. Check it and try again.", "gone": "A file is no longer at its address: {detail}. A new version of the app is needed.",
+        "lost": "The file could not be read to the end: {detail}. Check that it is still there.", "damaged": "A downloaded file is damaged: {detail}. Try again in a moment.", "check": "The installed engine does not work. {detail}", "other": "{detail}"
+      }
+    },
+    "chrome": {
+      "seen": "Chrome is connected", "last": "Last signal: {when}",
+      "unknown": "The Chrome extension has not been seen yet.", "refused": "The Chrome extension is not connected.",
+      "connect": "Connect", "reconnect": "Reconnect"
+    },
+    "names": {
+      "title": "Works & names", "works": "Works", "import": "Import", "export": "Export", "undo": "Undo", "save": "Save", "close": "Close",
+      "noWorks": "No works yet. When names turn up in a comic you translate, its work is created automatically.",
+      "automatic": "created automatically while reading", "workTitle": "Title of the work",
+      "rename": "Rename", "merge": "Merge", "addresses": "Addresses", "remove": "Delete work", "removeAll": "Delete all",
+      "removeAllAsk": { "one": "Delete {n} work?", "other": "Delete all {n} works?" }, "removeAllText": "This also deletes the names collected for each work, including those you corrected. You can undo it right afterwards.", "removedAll": { "one": "Deleted {n} work.", "other": "Deleted all {n} works." },
+      "exportWhat": "What do you want to save to a file?", "exportOne": "This work only", "exportAll": "All works",
+      "addressesText": "Pages at these addresses use the names of this work.", "byTitle": "Pages on {host} titled “{title}”", "disconnect": "Disconnect",
+      "mergeWith": "Which work should it be merged with?", "mergeText": { "one": "{n} name will be moved.", "other": "{n} names will be moved." }, "mergeAddresses": "The addresses of both works are moved too. New chapters go to the merged work.",
+      "clash": "is spelled differently. Choose one.",
+      "sameWork": "Are these the same work?", "same": "Same work", "different": "Different works",
+      "waiting": "To check", "known": "Saved", "dropped": "Not names", "search": "Find a name",
+      "pick": "Select {name}", "pickAll": "Select all", "picked": "{n} selected", "register": "Save", "notName": "Not a name",
+      "silent": { "one": "{n} name has no reading, so its Korean spelling is empty.", "other": "{n} names have no reading, so their Korean spelling is empty." }, "guess": "Suggest spellings", "guessing": "Asking… {n}/{all}",
+      "guessed": "Suggestions are here. They can be wrong, so check them before saving.",
+      "noReading": "reading unknown", "spelling": "{language} name", "spellingOf": "{language} name for {name}",
+      "otherLanguage": "These are the names used when translating into {language}. Only names saved here are used, and spellings in other languages stay as they are.", "seen": { "one": "seen once", "other": "seen {n} times" },
+      "noneWaiting": "No names to check. New names found while you read appear here.", "none": "Nothing here yet.",
+      "source": "Original name", "sourceExample": "Original (e.g. 灯里, Emma)", "spellingExample": "{language} (e.g. {example})",
+      "add": "Add name",
+      "blank": "Enter the {language} name.", "blankTitle": "Enter a title.", "addBoth": "Enter both the original and the {language} name.",
+      "registered": { "one": "Saved {n} name. Go back to Chrome to see it on your page.", "other": "Saved {n} names. Go back to Chrome to see them on your page." }, "taken": { "one": "Removed {n} name.", "other": "Removed {n} names." }, "saved": "Saved the name “{name}”.",
+      "removed": "Deleted “{title}”.", "disconnected": "Disconnected the address.", "toldApart": "They stay separate, and you will not be asked again.",
+      "merged": "Merged the two works.", "renamed": "Renamed the work.", "undone": "Undone.", "exported": "Saved to a file.",
+      "imported": "Imported as a new work. To use it for a work you are reading, choose Merge.",
+      "fileName": "FloraTL names.json"
+    },
+    "fonts": {
+      "title": "Fonts", "fromWindows": "Choose a Windows font", "fromFile": "Add a font file", "pickWindows": "Fonts installed on this PC",
+      "addWindows": "Add to list", "preview": "Balloon preview", "sample": "I'm telling you today!", "sampleSmall": "They'll just\nlaugh at me…", "sampleSound": "BA-DUMP!",
+      "size": "Size", "bold": "Bold", "oneWeight": "This font has only one weight.", "sizeText": "Larger text still stays inside the balloons. Where there is no room, it is made smaller.",
+      "usual": "Default font", "usualText": "The font Windows uses on screen", "recommended": "Recommended", "file": "File you added", "installed": "Installed in Windows",
+      "styles": { "do-hyeon": "Solid headline letters", "jua": "Rounded letters", "gaegu": "Handwriting in two weights", "gowun-dodum": "Light sans serif", "black-han-sans": "Extra heavy letters", "nanum-pen-script": "Pen handwriting", "noto-sans-kr": "Clean sans serif" },
+      "someMissing": "Rare Korean syllables use the default font", "noKorean": "No Korean letters, so Korean uses the default font", "used": "In use", "use": "Use", "get": "Download",
+      "getting": "Downloading…", "remove": "Delete",
+      "licences": "All recommended fonts are published under the SIL Open Font License 1.1 and are free for personal and business use. The original files are downloaded with their license and kept only in this app's folder.",
+      "ownFiles": "For fonts you add yourself, check with their maker that you may use them.", "changed": "Font changed. The page you are reading updates when you return to Chrome.",
+      "got": "Downloaded {name}.", "added": "Added {name} to the list.", "removed": "Deleted {name}.",
+      "tooLarge": "The font file is too large. The limit is 30MB.", "refused": "Chrome cannot use this font file. Choose another one.",
+      "otherLetters": "The recommended fonts hold Korean and Latin letters. {language} uses the default font."
+    },
+    "models": {
+      "hy-mt3:7b-iq3_s": { "name": "Hy-MT3 7B", "text": "More accurate than 1.8B but about four times slower. A graphics card with 8GB or more is recommended." },
+      "hy-mt3:1.8b-q4_k_m": { "name": "Hy-MT3 1.8B", "text": "The default model. Small and fast, it suits most PCs." }
+    },
+    "own": {
+      "title": "Add another model", "text": "Enter the address of a translation model on Hugging Face, or choose a file on this PC. Only GGUF files work. You can then pick the model in Translation.",
+      "address": "Model address", "example": "https://huggingface.co/owner/model", "find": "Find", "finding": "Searching", "choose": "Choose a file", "put": "Add",
+      "file": "File to download", "fileText": "Larger files translate better but are slower and use more memory.",
+      "heavy": "This model is large for your graphics card, so translation may be slow.",
+      "licence": "License: {name}.", "noLicence": "This model states no license.", "fromFile": "The file is copied into the app's folder. The original stays where it is.", "brought": "You added this model.",
+      "yours": "The app has not checked or recommended it. Please read and follow its terms yourself.", "page": "Open the model's page"
+    },
+    "read": {
+      "title": "Translation", "intro": "Changes apply from the next page you translate in Chrome.",
+      "notImported": "Your earlier settings in Chrome have not been taken over yet. Press the reload button of this extension once on Chrome's extensions page, and they arrive within a minute.",
+      "readingDirection": "Reading direction", "readingDirectionText": "Text is grouped in this order.",
+      "directions": { "ltr": "Left to right (webtoons, comics)", "rtl": "Right to left (manga)" },
+      "sourceLanguage": "Comic language", "targetLanguage": "Translate into", "targetLanguageText": "Name spellings are kept separately for each language. Works & names shows those of the language you choose here.",
+      "languages": { "auto": "Detect automatically", "en": "English", "ko": "Korean", "ja": "Japanese", "zh": "Chinese (Simplified)", "zh-TW": "Chinese (Traditional)" },
+      "localModel": "Default model", "localModelText": "For languages without a choice of their own.", "localLanguages": { "ja": "Japanese", "en": "English", "zh": "Chinese" },
+      "advised": "{name} (recommended)", "sameModel": "Same as default", "notHere": "not downloaded", "instead": "The chosen model is missing, so {name} is used.",
+      "localNote": "The model depends on the comic's language. With automatic detection, the text on each page decides.", "manageModels": "Manage models",
+      "here": "Translate on this PC", "cloud": "Translate with an online service", "chatgptModel": "ChatGPT model", "chatgptEffort": "ChatGPT effort", "antigravityModel": "Gemini model", "antigravityEffort": "Gemini effort",
+      "model": "Model", "olderModels": "Older models", "askingModels": "Loading the models of this account", "effort": "Effort", "effortText": "Higher effort thinks longer. It is slower and uses more of your plan.", "noEffort": "This model has no effort setting.",
+      "ways": {
+        "ollama": "Local AI", "ollamaText": "Uses the models you downloaded. Free, and no text leaves your PC.",
+        "libretranslate": "Light translation", "libretranslateText": "LibreTranslate, for slower PCs. Lower quality.",
+        "chatgpt": "ChatGPT plan", "chatgptText": "Sign in with your ChatGPT account. Uses your plan's limits.",
+        "antigravity": "Gemini plan", "antigravityText": "Uses Google's Antigravity CLI installed on this PC. Uses your plan's limits."
+      },
+      "efforts": { "": "Model default", "none": "No thinking", "minimal": "Minimal", "low": "Low", "medium": "Medium", "high": "High", "xhigh": "Very high", "max": "Maximum" },
+      "status": { "ready": "Ready", "not_installed": "Not installed", "not_running": "Off", "missing_model": "No model", "signed_out": "Sign-in needed", "unauthorized": "Not allowed", "error": "Needs attention" },
+      "consent": "The text read from images is sent to {to}. The images are not sent.", "improves": "Google may use the text to improve its products, and people may review it. You can turn this off in Antigravity's settings.",
+      "shares": "This shares your plan's limits with your other use. Use it only yourself, on your own PC.", "agree": "Agree and use",
+      "alsoSends": "The installed program may also send information such as the Windows version and the path of its working folder, which includes your Windows user name.",
+      "sendsTo": { "chatgpt": "OpenAI (ChatGPT)", "antigravity": "Google (Gemini)" },
+      "signIn": "Sign in", "signOut": "Sign out", "signedOut": "Signed out.",
+      "notRevoked": "You are signed out on this PC, but OpenAI did not confirm it. Please disconnect this app in ChatGPT's settings.",
+      "inBrowser": "Finish signing in in your browser.", "inConsole": "Finish signing in in your browser. If the browser shows a code, paste it into the black window that opened.",
+      "setup": "Open install guide", "setupText": { "antigravity": "Install the Antigravity CLI (agy) first." },
+      "chatgptGo": "Continue with ChatGPT", "chatgptAsk": "Sign in to translate with your ChatGPT plan in this app.", "chatgptAgain": "Last account: {account}",
+      "otherAccount": "Use another account", "chatgptNoPlan": "You did not allow this app to use your ChatGPT plan, so it cannot translate. Sign in again to allow it.",
+      "welcome": "Using your ChatGPT plan", "welcomeText": "This app translates with your ChatGPT plan. You can manage the usage in ChatGPT's settings.", "gotIt": "OK",
+      "usesPlan": "Using your ChatGPT plan", "usage": "Manage usage",
+      "problems": {
+        "denied": "The sign-in was cancelled or not allowed.", "timeout": "The sign-in took longer than 5 minutes and was stopped. Try again.",
+        "refused": "OpenAI did not accept the sign-in. Try again in a moment.", "incomplete": "The sign-in was not completed. Try again.",
+        "not_verified": "The sign-in could not be verified, so it was not used. Check that your PC's clock is right.", "unreachable": "OpenAI could not be reached. Check your internet connection.",
+        "other_account": "This is not the account you used last time. To use it, choose “Use another account”.", "not_saved": "The sign-in could not be saved on this PC."
+      },
+      "more": "How to translate",
+      "backgroundText": "Text outside balloons", "backgroundTextText": "Sound effects, signs and lettering on the artwork. Text that is not translated stays as drawn, which can be faster.",
+      "backgrounds": { "large": "Large text only (recommended)", "all": "Translate all", "none": "Do not translate" },
+      "restoreBackground": "Repaint the background", "restoreBackgroundText": "An AI model redraws the artwork where text was erased. Turned off, the area is filled with nearby colors, which is faster but may leave marks.",
+      "continueOnPageTurn": "Keep translating as I read", "continueOnPageTurnText": "In a tab you have translated once, new pages are translated when you turn the page or scroll.",
+      "freshForgetsNames": "Ignore learned names when starting over", "freshForgetsNamesText": "When you translate a page again from scratch, names you have not confirmed are not used.",
+      "fallbackEnabled": "If it fails, use another method", "fallbackEnabledText": "When the chosen method does not work, another one on this PC is used.",
+      "mangaMode": "Read as a comic", "mangaModeText": "Tuned for vertical writing, small text and balloons. Turn it off only for other images that are read badly.",
+      "minConfidence": "Certainty needed for text", "minConfidenceText": "Lower it to translate faint text too. Raise it to get fewer misread letters.",
+      "sites": "Sites translated on opening", "dropSite": "Remove", "noSites": "None yet", "noSitesText": "Click the extension's button in Chrome to add the site you are on."
+    },
+    "link": {
+      "title": "Add the extension to Chrome", "intro": "Chrome does not let apps install extensions, so you need to do this once yourself.",
+      "step1": "Turn on Developer mode", "step1Text": "It is at the top right of the page that opens.",
+      "step2": "Click Load unpacked", "step2Text": "The button then appears at the top left.",
+      "step3": "Paste the address and select the folder", "step3Text": "“Open Chrome” copies the folder's address.",
+      "picDev": "Developer mode", "picExtensions": "Extensions", "picLoad": "Load unpacked", "picSelect": "Select Folder",
+      "openChrome": "Open Chrome", "copyPath": "Copy folder address", "openFolder": "Open folder",
+      "waiting": "Waiting for the extension. Once you select the folder it connects by itself and this screen moves on.",
+      "trouble": "Reconnect", "troubleText": "First create a new connection. It connects again by itself within a minute. If that does not help, remove this extension on Chrome's extensions page and add it again with the steps above.", "makeCode": "New connection",
+      "done": "Chrome is connected", "doneText": "Open a comic in Chrome and click “Start translating” on the app's home screen. From now on it connects by itself.", "home": "Go to Home"
+    },
+    "disk": {
+      "title": "Storage", "measuring": "Measuring sizes.", "total": "The app uses {size}.",
+      "engine": "Translation engine", "engineText": "Text reader and libraries",
+      "models": "Reading and background models", "modelsText": "They read the original text and repaint what was erased",
+      "fonts": "Fonts", "fontsText": "Can be deleted on the Fonts screen",
+      "ollama": "Local AI", "ollamaText": "Ollama, the program that runs the translation models below", "ollamaGet": "Downloads about {size}, including the model recommended for this PC",
+      "getModel": "Downloads about {size}.", "usedFor": "Used for: {languages}",
+      "sureModel": "This deletes {size}. To use the model again you have to download it.", "sureUsed": "Languages that used it will be translated with {name}.", "sureLast": "This PC will then have no translation model.",
+      "libretranslate": "Light translation", "libretranslateText": "LibreTranslate, for slower PCs", "libretranslateGet": "Downloads about 1GB",
+      "unused": "Files of the other setup", "unusedText": "Used without a new download when you switch back in Settings",
+      "downloads": "Installation leftovers", "downloadsText": "Deleting them does not affect translation",
+      "translations": "Saved translations", "translationsText": "If deleted, pages you read before are translated from scratch",
+      "install": "Download", "remove": "Delete", "cancel": "Cancel", "small": "Under 1MB", "version": "Version {version}",
+      "sureOllama": "This deletes the program and all downloaded translation models ({size}). To use them again you have to download them. Models: {models}",
+      "sureUnused": "This deletes {size}. Switching to the other setup will need a new download. Your current setup is not affected.",
+      "sure": "This deletes {size}. It cannot be undone.",
+      "removed": "Deleted.", "starting": "Preparing the download.", "keepOpen": "Do not close the window during the download."
+    },
+    "set": {
+      "title": "Settings", "idle": "Free memory when idle", "idleText": "The models are unloaded after this long without a translation. The first page afterwards takes longer because they load again. To free memory right away, use Unload models on the home screen. A long time keeps GPU memory in use, so turn translation off when you play games. When you change the translation method, models no longer needed are unloaded at once. Reading and erasing text always happen on this PC.",
+      "idleTimes": { "90": "90 seconds", "300": "5 minutes (recommended)", "900": "15 minutes", "0": "Never" },
+      "update": "Update reading models automatically", "updateText": "A new version is downloaded with the next translation.",
+      "chrome": "Chrome", "logs": "Logs", "logsText": "Files that help to find the cause of an error.", "openFolder": "Open folder",
+      "restart": "Restart the translation engine", "restartText": "Use this when translation is stuck.", "restartButton": "Restart", "version": "Version",
+      "on": "On", "off": "Off",
+      "language": "Language", "languageText": "Used in the app, the Chrome extension and messages. The language of translations is chosen in Translation. Chrome follows within a minute.",
+      "follow": "Change the translation language too",
+      "followText": "What happens to the language comics are translated into when you change the language above.",
+      "followChoices": {"ask": "Ask me", "always": "Always change both", "never": "Leave it as it is"},
+      "followAsk": "Translate comics into {name} as well?",
+      "followNow": "Right now they are translated into {name}.",
+      "followKeep": "Keep using this choice",
+      "followKeepText": "You won't be asked again. You can change this in Settings.",
+      "followed": "Comics are now translated into {name}.",
+      "yes": "Yes",
+      "no": "No"
+    },
+    "done": { "copyPath": "Copied the folder address.", "openChrome": "Opened Chrome and copied the folder address.", "newCode": "Created a new connection. It connects by itself within a minute.", "restart": "Restarting the translation engine.", "freed": "Unloaded the models and freed the memory. They load again with the next page.", "installed": "Installation finished." },
+    "error": {
+      "switch_failed": "Translation could not be turned on or off. Try again in a moment.",
+      "free_failed": "The models could not be unloaded. If a page is being translated, wait until it is done.",
+      "restart_failed": "The translation engine could not be restarted.",
+      "chrome_missing": "Chrome was not found. Type chrome://extensions into Chrome's address bar.",
+      "folder_failed": "The folder could not be opened.", "copy_failed": "Copying failed.", "code_failed": "A new connection could not be created.",
+      "model_address": "This is not the address of a model on Hugging Face. It starts with https://huggingface.co/.",
+      "model_missing": "The model was not found. Check the address. If you have to sign in to see it, download the file in your browser and add it with Choose a file.",
+      "model_gated": "This model needs a sign-in or its maker's permission. Download the file in your browser and add it with Choose a file.",
+      "model_no_gguf": "There is no usable GGUF file at this address. Look for an address with GGUF in its name.",
+      "model_not_gguf": "This is not a GGUF file, or it is damaged.", "model_not_text": "This model does not write text, so it cannot translate.",
+      "model_unreachable": "Hugging Face could not be reached. Check your internet connection.", "model_failed": "The model could not be checked. {detail}",
+      "save_failed": "The setting could not be saved.", "install_busy": "Another installation is running. Try again when it is done.",
+      "remove_failed": "It could not be deleted. If a page is being translated, wait until it is done.", "install_failed": "The installation failed. {detail}",
+      "page_failed": "The browser could not be opened.", "font_failed": "The font could not be read.", "file_failed": "This is not a names file, or it cannot be written."
+    },
+    "when": { "today": "today {time}" }
+  },
+  "extension": {
+    "about": { "name": "FloraTL - Comic Image Translator", "description": "Translates the text in images on web pages with a local server and shows it in place." },
+    "popup": {
+      "on": "Translation is on", "off": "Translation is off", "onText": "Turning it off stops the current translation and unloads all models.", "offText": "No models are loaded until you turn it on again. Automatic translation rests too.",
+      "images": "Translate the images on screen", "direction": "Reading direction", "ltr": "Left to right (webtoons, comics)", "rtl": "Right to left (manga)", "site": "Always translate this site on opening",
+      "fresh": "Translate again from scratch", "select": "Translate a selected area", "onlyImages": "Only text inside images is translated. The page's own text stays as it is.", "toggle": "Original / translation", "cancel": "Cancel",
+      "checking": "Checking the server…", "way": "Method: {name}", "inApp": "The method, languages and other settings are changed in the app.", "openSettings": "Open settings in the app", "connection": "Check connection",
+      "saved": "Saved.", "turningOn": "Turning translation on…", "turningOff": "Stopping the translation and unloading the models…", "ready": "Ready", "isOff": "Translation is off.", "starting": "Starting…", "done": "Done."
+    },
+    "options": {
+      "title": "FloraTL settings", "heading": "Connection to the app", "connecting": "Connecting to the app…", "inApp": "The method, languages, automatic translation and names are changed in the app.", "advanced": "Advanced: server without the app", "address": "Server address", "code": "Connection code", "save": "Save and check",
+      "connected": "Connected to the app. Open a comic in Chrome and click “Start translating” in the app.", "saved": "Saved and connected to the server.", "opened": "Opened the app window."
+    },
+    "names": {
+      "title": "Suggested names", "count": { "one": "{n} suggested name", "other": "{n} suggested names" }, "hint": "Choose a spelling and save it, and this work keeps using it.", "none": "Names found while translating appear here.", "more": "Show {n} more", "manage": "Manage names in the app",
+      "undo": "Undo", "undone": "{name} is a suggestion again.", "seen": { "one": "seen once", "other": "seen {n} times" }, "type": "Type your own", "typeFor": "Type the {language} spelling of {name}", "register": "Save", "registered": "Saved {name} → {target}.",
+      "notName": "Not a name", "dropped": "Removed {name} from the suggestions.", "source": "Original name (e.g. 松葉)", "target": "{language} name", "targetExample": "{language} name (e.g. {example})", "add": "Add", "addMissing": "Add a name that is not listed", "both": "Enter both the original and the {language} name.",
+      "ask": "Suggest spellings for names without a reading", "asking": "Asking the translation model…", "check": "Suggestions can be wrong, so check them before saving."
+    },
+    "page": {
+      "read": "Translations in large text", "large": "Large text", "closeLarge": "Close large text", "largeText": "The translations in large text. The page itself stays as it is.", "translation": "Translation", "original": "Original", "tip": "Translation: {text}",
+      "noImages": "There is no image to translate on screen. Scroll until one is visible and try again.", "noComic": "No open comic is visible. Open one to translate it. For other pictures, select an area.", "noLetters": "No text was found in the images. Select an area of the image and try again."
+    },
+    "error": {
+      "openPage": "Open the web page you want to translate.", "reload": "Reload the page and open this again.", "notConnected": "Not connected to the app. See the Chrome screen in the app.", "notRunning": "The local server cannot be reached.", "request": "Request failed ({status})",
+      "lost": "The connection to the local server was lost.", "incomplete": "The translation did not arrive completely.", "failed": "The translation failed.", "openComic": "Open the comic you want to translate in Chrome and try again.", "noTab": "The tab to translate was not found.",
+      "notHere": "The extension cannot be used on this page. Open an ordinary website (https:// or http://) and try again.", "otherTab": "Other tabs are not captured. Bring the tab you want to translate to the front and try again.",
+      "canvas": "The comic's original picture could not be read. Reload the page and try again.", "offScreen": "The area to capture is outside the screen.", "capture": "The image could not be captured."
+    }
+  },
+  "messages": {
+    "translationOff": "Translation is turned off. Turn it on again in the extension or in the app.",
+    "api": {
+      "noWindow": "The app window cannot be opened. Start FloraTL.", "isOff": "Translation is off.", "modelSilent": "The translation model does not answer.", "imageTooLarge": "The image file is too large.", "tooManyPixels": "The image has too many pixels.",
+      "needsConsent": "Text can be sent to {service} only after you agree. Choose the method again in the app under Translation.", "cancelled": "The translation was cancelled.", "failed": "Something went wrong while translating the image.", "turnedOn": "Translation is on. The models load with the next page.", "turnedOff": "Translation is off. No models are loaded until you turn it on again.",
+      "wrongCode": "The connection code is not right.", "readerFailed": "The reading model could not be loaded: {model}", "readersBusy": "All reading models are in use, so another one cannot be loaded."
+    },
+    "local": {
+      "notRunning": "{service} is not running.", "timeout": "{service} took too long to answer.", "failed": "The request to {service} failed.", "broken": "{service} stopped in the middle of its answer.", "noModel": "Ollama does not have this model: {model}", "memory": "Ollama has too little memory to run the model.",
+      "libreLanguage": "LibreTranslate has no model for this pair of languages.", "unsupported": "This model does not answer translation requests properly. Choose another one in the app under Translation."
+    },
+    "cli": {
+      "notInstalled": "{service} is not installed.", "notStarted": "{service} could not be started.", "timeout": "{service} took too long to answer.", "outdated": "The installed {service} program is out of date. Update it and try again.",
+      "limit": "The usage limit of your {service} plan is reached. Wait until it resets or choose another method.", "signIn": "You need to sign in to {service}. Click Sign in in the app under Translation.",
+      "wrongModel": "The chosen {service} model cannot be used. Choose another one in the app under Translation.", "noAnswer": "No translation came back from {service}.", "noModelList": "The list of models did not arrive from {service}.",
+      "geminiModels": "The list of Gemini models could not be read. Check that you are signed in to the Antigravity CLI and try updating it."
+    },
+    "chatgpt": {
+      "seeApp": "See the app for the result of the sign-in. You can close this tab.", "onlySignIn": "This address is only used for signing in.", "signIn": "You need to sign in to ChatGPT. Do so in the app under Translation.", "allowPlan": "Using your ChatGPT plan is not allowed. Allow it in the app under Translation.",
+      "signedOut": "You signed out of ChatGPT.", "ended": "Your ChatGPT sign-in has ended. Sign in again in the app under Translation.", "notRenewed": "The ChatGPT sign-in could not be renewed.", "unreachable": "OpenAI cannot be reached.",
+      "limit": "The ChatGPT usage limit is reached. See Manage usage in the app under Translation.", "notEligible": "This ChatGPT account or plan cannot be used in this app.", "notVerified": "The ChatGPT sign-in was not accepted. Sign in again in the app under Translation.",
+      "refused": "OpenAI did not allow this request. Your region or account may be restricted.", "wrongEffort": "The chosen ChatGPT model does not support this effort. Choose another one in the app under Translation.", "busy": "ChatGPT cannot be used right now. Try again in a moment.", "broken": "ChatGPT stopped in the middle of its answer, or OpenAI cannot be reached."
+    },
+    "font": {
+      "offline": "The font could not be downloaded. Check your internet connection and try again.", "changed": "The downloaded font is not the one that was checked, so it was not added.", "tooLarge": "The font file is too large. The limit is 30MB.", "damaged": "This cannot be read as a font. Choose a TTF or OTF file.",
+      "installedOnly": "Its maker allows this font only when it is installed in Windows. Install it, then pick it with “Choose a Windows font”."
+    },
+    "names": {
+      "needsBoth": "A saved name needs the original and its spelling.", "oneLine": "Names cannot contain line breaks or control characters.", "noWork": "The work was not found.", "needsAddress": "The address of a work or a page is needed.", "addressTaken": "This address belongs to another work. Disconnect it there first.",
+      "pageTaken": "This page belongs to another work.", "nothingToUndo": "There is nothing to undo.", "sameWork": "A work cannot be merged with itself.", "wrongFile": "This names file is not supported."
+    },
+    "install": {
+      "step": "Installing {percent}% · {text}", "line": "Installing {percent}% · {text}", "stepDone": "Installing {percent}% · {text}: done", "models": "Installing {percent}% · Downloading and opening the models of {service}", "uv": "Python installer", "python": "Python 3.12 for this app", "libre": "Parts of LibreTranslate",
+      "ended": "{service} closed while starting.", "startTimeout": "{service} took too long to start.", "timeout": "The installation took too long. Log: {path}", "failed": "The installation command failed. Details: {path}", "modelFailed": "The translation model could not be prepared: {detail}",
+      "otherModel": "The registered model is not the downloaded file, so it is not used.", "busy": "Another local engine is being installed."
+    }
+  },
+  "setup": {
+    "shortcut": "Create a desktop shortcut", "open": "Open now",
+    "removeModels": "Also delete the downloaded translation engine and models (about 9GB)?\nIf you keep them, installing again needs no download.",
+    "removeData": "Also delete your names, saved translations and settings?\nThis cannot be undone."
+  }
+}

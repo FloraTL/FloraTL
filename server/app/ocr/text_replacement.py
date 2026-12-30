@@ -744,14 +744,14 @@ def finish_restoration(
     return output
 
 
-NOT_SEPARATED = "원문 글자 영역을 분리하지 못해 원본을 유지했습니다."
+NOT_SEPARATED = "The letters could not be told from the artwork"
 
 
 def _final_text(region: OCRRegion, translated: TranslationResult | None) -> tuple[str, str | None]:
     text = translated.translated_text.strip() if translated and translated.success else ""
     if text and _normalized(text) == _normalized(region.source_text):
-        return "", "번역문이 원문과 같아 원본을 유지했습니다."
-    return text, translated.error if translated else "번역 결과 없음"
+        return "", "The translation is the same as the original"
+    return text, translated.error if translated else "No translation"
 
 
 def prepare_image_regions(

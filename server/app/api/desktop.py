@@ -7,7 +7,9 @@ import logging
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 
 from app.api import routes
+from app.core import languages
 from app.core.chatgpt_login import ChatGPTLogin
+from app.core.interface import say
 from app.core.preferences import IDLE_CHOICES
 from app.core.security import require_pairing_token
 
@@ -33,6 +35,7 @@ async def state(request: Request):
         "idleReleaseSeconds": request.app.state.idle_releaser.delay,
         "reading": services.preferences.reading,
         "readingImported": services.preferences.reading_imported,
+        "languages": languages.offered(),
         "logins": {
             "chatgpt": chatgpt(request).status(),
             **{service: {"waiting": sign_in.waiting} for service, sign_in in services.sign_ins.items()},
@@ -53,7 +56,7 @@ async def open_window(body: dict, request: Request):
     """Chrome's button for what the window does: show the window with that screen."""
     show = request.app.state.show_window
     if show is None:
-        raise HTTPException(409, detail={"code": "no_window", "message": "앱 창을 열 수 없습니다. FloraTL을 실행하세요."})
+        raise HTTPException(409, detail={"code": "no_window", "message": say("api.noWindow")})
     request.app.state.wanted_screen = {"name": str(body.get("screen", "home")), "work": str(body.get("work", "")), "number": request.app.state.wanted_screen["number"] + 1}
     await asyncio.to_thread(show)
     return {"opened": True}
@@ -63,7 +66,7 @@ async def open_window(body: dict, request: Request):
 async def start_translating(request: Request):
     """The window's button: translate the page that Chrome shows."""
     if not request.app.state.services.preferences.translation_enabled:
-        raise HTTPException(409, detail={"code": "translation_off", "message": "번역이 꺼져 있습니다."})
+        raise HTTPException(409, detail={"code": "translation_off", "message": say("api.isOff")})
     return {"number": request.app.state.start_request.ask()}
 
 
@@ -94,7 +97,7 @@ async def new_token(request: Request):
 async def set_idle_release(body: dict, request: Request):
     enabled, seconds = body.get("enabled"), body.get("seconds")
     if not isinstance(enabled, bool) or seconds is not None and seconds not in IDLE_CHOICES:
-        raise HTTPException(422, detail={"code": "invalid_idle_release", "message": "메모리를 비우는 시간이 올바르지 않습니다."})
+        raise HTTPException(422, detail={"code": "invalid_idle_release", "message": "Not one of the offered times"})
     await request.app.state.services.preferences.set_idle_release(enabled, seconds)
     if seconds is not None:
         request.app.state.idle_releaser.delay = seconds
@@ -112,7 +115,7 @@ async def free_models(request: Request, background: BackgroundTasks):
     state = request.app.state
     async with state.translation_switch:
         if state.services.jobs.active_count or state.local_translators.busy:
-            raise HTTPException(409, detail={"code": "jobs_active", "message": "번역하는 중입니다. 끝난 뒤 다시 누르세요."})
+            raise HTTPException(409, detail={"code": "jobs_active", "message": "A page is being translated"})
         try:
             await routes.release_models(request)
         except Exception:
@@ -148,7 +151,7 @@ async def sign_out_of_chatgpt(request: Request):
 async def models(service: str, request: Request):
     """What the user's account offers now, each model with the efforts it knows."""
     if service != "chatgpt" and service not in request.app.state.services.sign_ins:
-        raise HTTPException(404, detail={"code": "unknown_service", "message": "알 수 없는 서비스입니다."})
+        raise HTTPException(404, detail={"code": "unknown_service", "message": "No such service"})
     return await request.app.state.services.translators.providers[service].models()
 
 
@@ -156,7 +159,7 @@ async def models(service: str, request: Request):
 async def sign_in_to_program(service: str, request: Request):
     sign_in = request.app.state.services.sign_ins.get(service)
     if sign_in is None:
-        raise HTTPException(404, detail={"code": "unknown_service", "message": "알 수 없는 서비스입니다."})
+        raise HTTPException(404, detail={"code": "unknown_service", "message": "No such service"})
     await asyncio.to_thread(sign_in.start)
     return {"waiting": True}
 
@@ -168,5 +171,5 @@ async def cancel_sign_in(service: str, request: Request):
     elif service in request.app.state.services.sign_ins:
         request.app.state.services.sign_ins[service].cancel()
     else:
-        raise HTTPException(404, detail={"code": "unknown_service", "message": "알 수 없는 서비스입니다."})
+        raise HTTPException(404, detail={"code": "unknown_service", "message": "No such service"})
     return {"waiting": False}

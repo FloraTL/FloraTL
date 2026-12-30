@@ -5,8 +5,7 @@ import re
 import httpx
 
 from app.core.errors import ProviderError
-from app.models.schemas import LanguageInfo, ProviderStatus, TranslationItem, TranslationResult
-from app.translators.base import LANGUAGES
+from app.models.schemas import ProviderStatus, TranslationItem, TranslationResult
 
 
 def normalize_translation_text(text: str) -> str:
@@ -30,7 +29,7 @@ def detected_source(items: list[TranslationItem], requested: str) -> str:
 
 class LibreTranslateProvider:
     provider_id = "libretranslate"
-    display_name = "로컬 기본 번역"
+    display_name = "LibreTranslate"
     model_name = "libretranslate"
 
     def __init__(self, base_url: str, timeout: float = 45):
@@ -42,14 +41,11 @@ class LibreTranslateProvider:
             async with httpx.AsyncClient(timeout=3) as client:
                 response = await client.get(f"{self.base_url}/languages")
                 response.raise_for_status()
-            return ProviderStatus(provider_id=self.provider_id, display_name=self.display_name, status="ready", message="사용 가능")
+            return ProviderStatus(provider_id=self.provider_id, display_name=self.display_name, status="ready", message="Ready")
         except (httpx.ConnectError, httpx.ConnectTimeout):
-            return ProviderStatus(provider_id=self.provider_id, display_name=self.display_name, status="not_running", message="LibreTranslate가 실행되지 않음")
+            return ProviderStatus(provider_id=self.provider_id, display_name=self.display_name, status="not_running", message="Not running")
         except Exception:
-            return ProviderStatus(provider_id=self.provider_id, display_name=self.display_name, status="unavailable", message="LibreTranslate 연결 오류")
-
-    async def get_supported_languages(self) -> list[LanguageInfo]:
-        return LANGUAGES
+            return ProviderStatus(provider_id=self.provider_id, display_name=self.display_name, status="unavailable", message="No connection")
 
     async def translate_batch(self, items: list[TranslationItem], source_language: str, target_language: str) -> list[TranslationResult]:
         normalized = [normalize_translation_text(item.text) for item in items]
@@ -58,20 +54,20 @@ class LibreTranslateProvider:
             async with httpx.AsyncClient(timeout=self.timeout) as client:
                 response = await client.post(f"{self.base_url}/translate", json=payload)
             if response.status_code == 400:
-                raise ProviderError("missing_language", "LibreTranslate에 필요한 언어 방향이 설치되지 않았습니다.", 422)
+                raise ProviderError("missing_language", "local.libreLanguage", 422)
             response.raise_for_status()
             body = response.json()
             translated = body.get("translatedText", [])
             if isinstance(translated, str):
                 translated = [translated]
             if len(translated) != len(items):
-                raise ProviderError("invalid_response", "LibreTranslate 응답 항목 수가 일치하지 않습니다.")
+                raise ProviderError("invalid_response", "local.failed", service="LibreTranslate")
             return [TranslationResult(id=item.id, source_text=item.text, translated_text=str(value)) for item, value in zip(items, translated)]
         except ProviderError:
             raise
         except (httpx.ConnectError, httpx.ConnectTimeout) as exc:
-            raise ProviderError("not_running", "LibreTranslate가 실행되지 않았습니다.") from exc
+            raise ProviderError("not_running", "local.notRunning", service="LibreTranslate") from exc
         except httpx.TimeoutException as exc:
-            raise ProviderError("unavailable", "LibreTranslate 요청 시간이 초과되었습니다.", 504) from exc
+            raise ProviderError("unavailable", "local.timeout", 504, service="LibreTranslate") from exc
         except httpx.HTTPError as exc:
-            raise ProviderError("unavailable", "LibreTranslate 요청에 실패했습니다.") from exc
+            raise ProviderError("unavailable", "local.failed", service="LibreTranslate") from exc

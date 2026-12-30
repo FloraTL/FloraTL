@@ -59,7 +59,7 @@ SPARE_BYTES = 1 << 30
 
 
 class SetupError(Exception):
-    """``code`` names the message in ko.json, ``detail`` fills it."""
+    """``code`` names the message in locales, ``detail`` fills it."""
 
     def __init__(self, code: str, detail: str = ""):
         super().__init__(f"{code}: {detail}" if detail else code)

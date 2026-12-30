@@ -1,3 +1,4 @@
+import { useLanguage } from "./texts";
 import type { Settings } from "./types";
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -15,11 +16,15 @@ export const DEFAULT_SETTINGS: Settings = {
   readingDirection: "ltr",
   continueOnPageTurn: true,
   freshForgetsNames: false,
-  letters: { key: "", family: "", weights: "", weight: 600, scale: 1 }
+  letters: { key: "", family: "", weights: "", weight: 600, scale: 1 },
+  interfaceLanguage: ""
 };
 
 export async function getSettings(): Promise<Settings> {
-  return await chrome.storage.local.get(DEFAULT_SETTINGS) as Settings;
+  const settings = await chrome.storage.local.get(DEFAULT_SETTINGS) as Settings;
+  // Everything that shows a text has asked for the settings before.
+  useLanguage(settings.interfaceLanguage);
+  return settings;
 }
 
 /** Only for what belongs to this browser. `changeSettings` changes what the program keeps. */

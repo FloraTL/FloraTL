@@ -238,9 +238,9 @@ class LocalBackgroundInpainter:
             try:
                 output = session.run(["output"], inputs)[0]
             except Exception as error:
-                raise RuntimeError("배경 복원에 실패하여 원본을 유지합니다.") from error
+                raise RuntimeError("The background could not be redrawn") from error
         if output.shape != (1, 3, TILE_SIZE, TILE_SIZE) or not np.isfinite(output).all():
-            raise RuntimeError("배경 복원 결과가 올바르지 않아 원본을 유지합니다.")
+            raise RuntimeError("The redrawn background is not usable")
         return np.clip(np.rint(output[0].transpose(1, 2, 0)), 0, 255).astype(np.uint8)
 
     def _from_graphics_card(self, session: GraphicsCardSession, inputs: dict[str, np.ndarray]) -> np.ndarray | None:
@@ -268,7 +268,7 @@ class LocalBackgroundInpainter:
     def _open_session(self):
         data = self.model_path.read_bytes()
         if hashlib.sha256(data).hexdigest() != MODEL_SHA256:
-            raise RuntimeError("배경 복원 모델이 손상되어 원본을 유지합니다.")
+            raise RuntimeError("The model for backgrounds is damaged")
         try:
             model = RestorationModel(data)
             if _on_graphics_card:
@@ -284,7 +284,7 @@ class LocalBackgroundInpainter:
             options.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
             return ort.InferenceSession(model.for_onnx_runtime(), sess_options=options, providers=["CPUExecutionProvider"])
         except Exception as error:
-            raise RuntimeError("배경 복원 모델을 불러오지 못해 원본을 유지합니다.") from error
+            raise RuntimeError("The model for backgrounds could not be opened") from error
 
     def restore(self, pixels: np.ndarray, mask: np.ndarray, left: int, top: int) -> np.ndarray:
         if not np.any(mask):
@@ -347,7 +347,7 @@ class LocalBackgroundInpainter:
                 weights[target] += confidence
         owned = mask > 0
         if np.any(weights[owned] == 0):
-            raise RuntimeError("배경 복원 범위가 누락되어 원본을 유지합니다.")
+            raise RuntimeError("A part of the background was not redrawn")
         result = pixels.copy()
         result[owned] = np.clip(np.rint(total[owned] / weights[owned, None]), 0, 255).astype(np.uint8)
         return result

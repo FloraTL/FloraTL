@@ -1,10 +1,11 @@
 import { api } from "../shared/api";
+import { texts } from "../shared/texts";
 
 /** Chrome's tab that the user looks at, also while the program's window is in front of it. */
 async function tabInView(): Promise<chrome.tabs.Tab> {
   const last = await chrome.windows.getLastFocused({ windowTypes: ["normal"], populate: true }).catch(() => undefined);
   const tab = last?.tabs?.find(item => item.active);
-  if (!tab?.id || !/^https?:/i.test(tab.url ?? "")) throw new Error("Chrome에서 번역할 만화를 연 뒤 다시 누르세요.");
+  if (!tab?.id || !/^https?:/i.test(tab.url ?? "")) throw new Error(texts().error.openComic);
   // A picture of the page can only be taken while its window is on the screen.
   await chrome.windows.update(last!.id!, { focused: true, ...(last!.state === "minimized" && { state: "normal" as const }) });
   if (last!.state === "minimized") await new Promise(done => setTimeout(done, 400));

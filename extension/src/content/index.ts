@@ -12,6 +12,7 @@ import {
   visibleCanvasPlaces, type PageProgress,
 } from "./overlay";
 import { selectRegion } from "./selection";
+import { texts, useLanguage } from "../shared/texts";
 
 let translating = false;
 let autoCanvasWatchTimer = 0;
@@ -50,10 +51,6 @@ const MOST_FAILURES = 3;
 const FAILURE_PAUSE_MS = 3000;
 // A finished page rather appears in the usual font than later.
 const FONT_WAIT_MS = 1500;
-
-const NO_IMAGES = "화면에 번역할 이미지가 없습니다. 이미지가 보이도록 스크롤한 뒤 다시 시도하세요.";
-const NO_COMIC = "펼친 만화가 보이지 않습니다. 만화를 열면 번역합니다. 다른 그림은 영역을 선택해 번역하세요.";
-const NO_LETTERS = "번역할 이미지 문자를 찾지 못했습니다. 이미지 영역을 선택해 다시 시도하세요.";
 
 async function exclusively<T>(work: () => Promise<T>): Promise<T> {
   // An explicit click during an automatic pass waits; it is never dropped.
@@ -207,13 +204,13 @@ async function showChangedNames(): Promise<void> {
 async function translateVisibleImages(expected?: { signature: string; generation: number }, fresh = false): Promise<void> {
   const viewer = (await getSettings()).mangaMode ? visibleMangaCanvasSelection() : undefined;
   if (viewer) {
-    if (!await translateViewerPages(viewer, expected, fresh) && !expected) throw new Error(NO_LETTERS);
+    if (!await translateViewerPages(viewer, expected, fresh) && !expected) throw new Error(texts().page.noLetters);
     return;
   }
   const all = findVisibleImages();
-  if (!all.length) throw new Error(NO_IMAGES);
+  if (!all.length) throw new Error(texts().page.noImages);
   let left = comicPages(all), found = false;
-  if (!left.length) throw new Error(NO_COMIC);
+  if (!left.length) throw new Error(texts().page.noComic);
   while (left.length) {
     const next = nextTargets(left);
     found = await translateTargets(next.targets, undefined, fresh, next.wholePage) || found;
@@ -221,7 +218,7 @@ async function translateVisibleImages(expected?: { signature: string; generation
     // The reader may have scrolled in the meantime.
     left = waiting.size ? findVisibleImages().filter(target => waiting.has(target.element)) : [];
   }
-  if (!found) throw new Error(NO_LETTERS);
+  if (!found) throw new Error(texts().page.noLetters);
 }
 
 async function translateSelection(area: CaptureRect): Promise<void> {
@@ -229,7 +226,7 @@ async function translateSelection(area: CaptureRect): Promise<void> {
     const visible = intersect(target.visible, area);
     return visible ? [{ ...target, visible }] : [];
   });
-  if (!await translateTargets(targets, area)) throw new Error(NO_LETTERS);
+  if (!await translateTargets(targets, area)) throw new Error(texts().page.noLetters);
 }
 
 function stopAutoCanvasWatch(): void {
@@ -446,6 +443,8 @@ chrome.runtime.onMessage.addListener((message: RuntimeMessage, _sender, sendResp
 });
 
 chrome.storage.onChanged.addListener((changes, areaName) => {
+  // The buttons in the page change their language with the next page; no translation is drawn anew for them.
+  if (areaName === "local" && changes.interfaceLanguage) useLanguage(changes.interfaceLanguage.newValue ?? "");
   if (areaName === "local" && changes.letters && (awaited || document.querySelector('[data-wit-overlay="region"]'))) void showChosenLetters();
   if (areaName !== "local" || (!changes.autoTranslateDomains && !changes.mangaMode && !changes.continueOnPageTurn && !changes.translationEnabled)) return;
   void getSettings().then(configureAutoTranslation);

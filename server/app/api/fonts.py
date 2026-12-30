@@ -25,7 +25,7 @@ async def _change(action, *values):
 async def font_file(key: str, request: Request):
     path = await asyncio.to_thread(request.app.state.services.fonts.file, key)
     if path is None:
-        raise HTTPException(404, detail={"code": "no_font", "message": "글꼴 파일이 없습니다."})
+        raise HTTPException(404, detail={"code": "no_font", "message": "No such font file"})
     return FileResponse(path, media_type="application/octet-stream")
 
 

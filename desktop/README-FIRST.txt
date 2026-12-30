@@ -1,4 +1,5 @@
 FloraTL - 만화 이미지 번역기
+(English below)
 
 [처음 설치]
 1. FloraTL.exe를 실행합니다.
@@ -17,7 +18,7 @@ FloraTL - 만화 이미지 번역기
 - 원본과 번역은 화면 오른쪽 아래의 "원본 보기 / 번역 보기"로 바꿔 봅니다.
 - 번역 글씨가 작으면 화면 아래의 "크게 읽기"를 누르세요.
 - 이름이 이상하게 번역되면 앱의 "작품·이름"에서 원하는 표기를 등록하세요.
-- 번역 방식, 언어, 글꼴은 앱에서 바꿉니다.
+- 번역 방식, 언어, 글꼴은 앱에서 바꿉니다. 화면의 언어는 "설정"의 "언어"에서 고릅니다.
 
 [알아 둘 것]
 - 디스크를 최대 약 9GB 사용하며, 번역 모델을 더 받으면 그만큼 늘어납니다. 설치하는 동안에는 여유 공간이 더 필요하며, 모자라면 시작하기 전에 알려 줍니다.
@@ -39,8 +40,37 @@ FloraTL - 만화 이미지 번역기
 
 모델, 설정, 이름 사전은 그대로 이어집니다. 새 버전이 잘 되는 것을 확인한 뒤 예전 프로그램 폴더를 지워도 됩니다.
 
+- 1.0.2: 앱, 확장, 설치 프로그램을 한국어, 영어, 일본어, 중국어(간체·번체)로 쓸 수 있습니다. 화면의 언어를 바꾸면 번역할 언어도 함께 바꿀지 물어봅니다.
 - 1.0.1: 기본 번역 모델이 더 작고 빠른 Hy-MT3 1.8B로 바뀌었습니다. 언어마다 쓸 모델을 고르고, 다른 모델을 직접 넣을 수 있습니다. 이름의 표기를 번역할 언어마다 등록할 수 있습니다. 붙어 있는 말풍선의 글이 섞이거나 겹치던 문제를 고쳤습니다.
 - 1.0.0: 처음 공개하는 버전입니다.
 
 [라이선스]
 비상업적인 목적이라면 자유롭게 사용하고, 수정하고, 배포할 수 있습니다. 배포할 때는 출처를 밝혀야 합니다. 아무런 보증 없이 있는 그대로 제공하며, AI가 번역하므로 내용이 틀릴 수 있습니다. 자세한 내용은 LICENSE.txt와 THIRD_PARTY_NOTICES.md를 보세요.
+
+----------------------------------------------------------------
+FloraTL - Comic Image Translator
+
+[First installation]
+1. Run FloraTL.exe. You can change the language on the first screen, or later in "Settings".
+2. Click "Install everything". The programs and models needed for translation are downloaded (about 4 to 7GB, depending on the PC). If you close the app or lose the connection, the download continues where it stopped.
+3. When it is done, the "Chrome" screen opens. "Open Chrome" also copies the address of the extension folder.
+4. In Chrome, turn on Developer mode and click "Load unpacked".
+5. Paste the copied address and select the folder. The extension connects to the app by itself.
+
+[Usage]
+1. Start FloraTL and open a comic in Chrome.
+2. Click "Start translating" on the app's home screen, or "Translate the images on screen" in the extension.
+3. From then on, just turn the page or scroll.
+
+- To stop translating and free the memory, click the flower on the home screen or the switch in the extension. Do this before you play games.
+- If a name is translated badly, enter its spelling in "Works & names".
+- If the extension does not connect, click "New connection" on the "Chrome" screen and wait about a minute.
+- To update, close FloraTL and run the new setup program. Models, settings and names are kept. The changes of each version are listed at https://github.com/FloraTL/FloraTL/blob/main/CHANGELOG.md
+
+[Good to know]
+- The app uses up to about 9GB. All downloads are stored in %LOCALAPPDATA%\WebImageTranslator.
+- An NVIDIA graphics card (driver 528 or newer) is recommended. Without one the app works, but more slowly.
+- Images never leave your PC, and with local AI the text does not either.
+
+[License]
+You may use, change and share it for non-commercial purposes, if you name the source. It comes without any warranty, and AI translations can be wrong. See LICENSE.txt and THIRD_PARTY_NOTICES.md.

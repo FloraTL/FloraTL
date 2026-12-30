@@ -9,7 +9,11 @@
 </p>
 
 <p align="center">
-  <a href="README.ko.md">한국어</a> | <b>English</b>
+  <b>English</b> |
+  <a href="README.ko.md">한국어</a> |
+  <a href="README.ja.md">日本語</a> |
+  <a href="README.zh-CN.md">简体中文</a> |
+  <a href="README.zh-TW.md">繁體中文</a>
 </p>
 
 <p align="center">
@@ -22,16 +26,14 @@
   <a href="#installation">Installation</a> ·
   <a href="#usage">Usage</a> ·
   <a href="#translation-services">Translation services</a> ·
-  <a href="#troubleshooting">Troubleshooting</a>
+  <a href="#troubleshooting">Troubleshooting</a> ·
+  <a href="CHANGELOG.md">Changelog</a>
 </p>
 
 Your browser's built-in translation skips text that is part of an image. FloraTL reads the comic on your screen, translates it and puts the translation where the original text was. The image itself is left untouched, so you can switch back to the original at any time.
 
 > [!NOTE]
 > Reading and erasing the text and restoring the background all happen **on your PC**. If you stay with the default, local AI, the dialogue never leaves your PC either.
-
-> [!IMPORTANT]
-> The app and the extension are **only available in Korean** for now, so this page lists the Korean button names along with their meaning.
 
 ## Features
 
@@ -41,10 +43,11 @@ Your browser's built-in translation skips text that is part of an image. FloraTL
 - **Background restoration**: Speech bubbles are cleared with their background color. Where text covers the artwork, the LaMa model fills in what was behind it.
 - **Name dictionary for each work**: Collects character names and keeps their spelling consistent throughout a work. You can add names in bulk or export them to a file.
 - **Choice of translation service**: Use local AI or LibreTranslate for free, or ChatGPT or Gemini with your own account. With these, you pick the model and the effort level.
+- **Five display languages**: English, Korean, Japanese and Chinese (Simplified and Traditional). You choose one during installation and can change it later in `Settings`.
 - **Choice of font**: Download any of 7 recommended free fonts from the app, or use your own font files and the fonts installed in Windows.
-- **Memory management**: Unloads the models when you have not translated for a while, or right away with `모델 내리기` (Unload models) in the app, and frees RAM and graphics memory as soon as you turn translation off.
+- **Memory management**: Unloads the models when you have not translated for a while, or right away with `Unload models` in the app, and frees RAM and graphics memory as soon as you turn translation off.
 
-**FloraTL focuses on translating Japanese and English comics into Korean.** It reads Japanese, English and Chinese (Simplified and Traditional), and can detect the language automatically. It can also translate into these languages, but the name dictionary only works for Korean.
+**FloraTL focuses on translating Japanese and English comics into Korean.** It reads Japanese, English and Chinese (Simplified and Traditional), and can detect the language automatically. It can also translate into these languages, with names kept separately for each of them. The recommended fonts and the readings taken from furigana are for Korean only.
 
 ## How it works
 
@@ -65,7 +68,7 @@ flowchart LR
 - Google Chrome
 - An internet connection and disk space for the installation. The table below shows the download sizes. Once installed, FloraTL takes up a little more (about 9 GB for the NVIDIA setup).
 
-You do not need a graphics card. The app picks a setup that suits your PC during installation, and you can change it later in `설정` (Settings).
+You do not need a graphics card. The app picks a setup that suits your PC during installation, and you can change it later in `Settings`.
 
 | Setup | Reads text on | Download |
 |---|---|---:|
@@ -73,9 +76,9 @@ You do not need a graphics card. The app picks a setup that suits your PC during
 | Any other PC (AMD, integrated graphics, no graphics card) | CPU | about 4.0 GB |
 
 - Both setups use the same translation model, Hy-MT3 1.8B.
-- Hy-MT3 7B is more accurate than 1.8B, but takes about four times as long to translate. If you want it, download it in the storage screen (3.5 GB, 8 GB of graphics memory or more recommended).
-- Choose the usual model and those for Japanese, English and Chinese in `번역 설정` (Translation settings), and download or delete each model in `저장 공간` (Storage).
-- You can also bring another translation model. In the app's storage screen (저장 공간), enter a Hugging Face address or choose a GGUF file on your PC. The app has not checked such a model, so its quality and terms of use are yours to check.
+- Hy-MT3 7B is more accurate than 1.8B, but takes about four times as long to translate. If you want it, download it in `Storage` (3.5 GB, 8 GB of graphics memory or more recommended).
+- Choose the usual model and those for Japanese, English and Chinese in `Translation`, and download or delete each model in `Storage`.
+- You can also bring another translation model. In `Storage`, enter a Hugging Face address or choose a GGUF file on your PC. The app has not checked such a model, so its quality and terms of use are yours to check.
 - Reading text on an NVIDIA graphics card needs driver 528 or later.
 - So far, only the NVIDIA 8 GB setup has been tested on real hardware.
 
@@ -83,16 +86,16 @@ You do not need a graphics card. The app picks a setup that suits your PC during
 
 ### 1. Install the app
 
-1. Download `FloraTL-<version>-Setup.exe` from [Releases](https://github.com/FloraTL/FloraTL/releases/latest) and run it. It does not need administrator rights. To use FloraTL without installing it, extract `FloraTL-<version>-Windows-x64.zip` into a new folder and run `FloraTL.exe`.
-2. In the app, press **모두 설치** (Install all). This downloads the text reader, its models and the local AI. If you close the app or lose your connection, the download picks up where it left off.
+1. Download `FloraTL-<version>-Setup.exe` from [Releases](https://github.com/FloraTL/FloraTL/releases/latest), run it and choose your language. It does not need administrator rights. To use FloraTL without installing it, extract `FloraTL-<version>-Windows-x64.zip` into a new folder and run `FloraTL.exe`.
+2. In the app, press **Install everything**. This downloads the text reader, its models and the local AI. If you close the app or lose your connection, the download picks up where it left off.
 
 Everything is stored in `%LOCALAPPDATA%\WebImageTranslator`.
 
 ### 2. Connect the Chrome extension
 
-You only do this once. The app's `Chrome 연결` (Connect Chrome) screen shows the same steps.
+You only do this once. The app's `Chrome` screen shows the same steps.
 
-1. In the app, press **Chrome 열기** (Open Chrome). This also copies the path of the extension folder.
+1. In the app, press **Open Chrome**. This also copies the path of the extension folder.
 2. On the `chrome://extensions` page that opens, turn on **Developer mode**.
 3. Press **Load unpacked**, paste the copied path and select the folder.
 
@@ -101,31 +104,32 @@ The extension now connects to the app automatically. It is updated together with
 ## Usage
 
 1. Start FloraTL and open a comic in Chrome.
-2. Press **번역 시작** (Start translating) on the app's home screen. You can also click the extension's button in Chrome and choose **화면의 이미지 번역** (Translate images on screen).
+2. Press **Start translating** on the app's home screen. You can also click the extension's button in Chrome and choose **Translate the images on screen**.
 3. After that, just turn the page or scroll. FloraTL keeps translating.
 
 | To do this | Use |
 |---|---|
-| Switch between original and translation | `원본 보기` (Show original) at the bottom right of the page, or `원본 / 번역 전환` in the popup |
-| Translate only one area | `선택 영역의 이미지 번역` in the popup |
-| Translate again from scratch | `기록 없이 다시 번역` in the popup |
-| Change the reading direction for webtoons or Japanese comics | `읽는 방향` in the popup |
-| Translate a favorite site as soon as it opens | `이 사이트는 열자마자 항상 자동 번역` in the popup |
-| Decide how a name is spelled, separately for each language you translate into | `이름 후보` in the popup, or `작품·이름` in the app |
-| Choose the model and effort of ChatGPT or Gemini | `번역 설정` → `모델`, `효율` in the app |
-| Choose whether to translate sound effects and signs | `번역 설정` → `배경 글자` in the app |
-| Choose whether AI redraws the picture where letters were erased | `번역 설정` → `배경 복원` in the app |
-| Unload the models from the graphics card when you are done reading | `모델 내리기` (Unload models) on the home screen of the app |
+| Switch between original and translation | `Original` at the bottom right of the page, or `Original / translation` in the popup |
+| Translate only one area | `Translate a selected area` in the popup |
+| Translate again from scratch | `Translate again from scratch` in the popup |
+| Change the reading direction for webtoons or Japanese comics | `Reading direction` in the popup |
+| Translate a favorite site as soon as it opens | `Always translate this site on opening` in the popup |
+| Decide how a name is spelled, separately for each language you translate into | `Suggested names` in the popup, or `Works & names` in the app |
+| Choose the model and effort of ChatGPT or Gemini | `Translation` → `Model`, `Effort` in the app |
+| Choose whether to translate sound effects and signs | `Translation` → `Text outside balloons` in the app |
+| Choose whether AI redraws the picture where letters were erased | `Translation` → `Repaint the background` in the app |
+| Change the language of the app and the extension | `Settings` → `Language` in the app. It asks whether to change the translation language too |
+| Unload the models from the graphics card when you are done reading | `Unload models` on the home screen of the app |
 | Stop translating and free the memory | Turn off the translation switch in the popup or the app |
 
 ## Translation services
 
-Choose one in the app's `번역 설정` (Translation settings). If you choose an external service, the app first tells you what is sent and where, and only uses it once you agree.
+Choose one in the app's `Translation`. If you choose an external service, the app first tells you what is sent and where, and only uses it once you agree.
 
 | Service | Leaves your PC | You need | Cost |
 |---|---|---|---|
 | **Local AI** (Ollama + Hy-MT3, default) | Nothing | Included in the installation | Free |
-| **Light translation** (LibreTranslate) | Nothing | Download in `저장 공간` (Storage), about 1 GB | Free, lower quality |
+| **Light translation** (LibreTranslate) | Nothing | Download in `Storage`, about 1 GB | Free, lower quality |
 | **ChatGPT subscription** (experimental) | The text that was read and name spellings | ChatGPT sign-in | Uses your subscription's limit |
 | **Gemini subscription** | The text that was read and name spellings | [Antigravity CLI](https://antigravity.google/docs/install), installed and signed in | Uses your subscription's limit |
 
@@ -133,7 +137,7 @@ Choose one in the app's `번역 설정` (Translation settings). If you choose an
 - The ChatGPT subscription **has not been tested with a real account yet.**
 - Text sent to Gemini may be used to improve Google's products and may be reviewed by people. You can turn this off in Antigravity's settings.
 - Use external services only with your own account, for yourself, on your own PC.
-- If a translation fails, FloraTL does not quietly switch to another service. You can turn on `실패하면 다른 방식으로 번역` (Fall back if translation fails), and even then it only uses translators running on your PC.
+- If a translation fails, FloraTL does not quietly switch to another service. You can turn on `If it fails, use another method`, and even then it only uses translators running on your PC.
 
 ## Privacy and permissions
 
@@ -153,7 +157,7 @@ Choose one in the app's `번역 설정` (Translation settings). If you choose an
 <details>
 <summary><b>The extension does not connect</b></summary>
 
-In the app's `Chrome 연결` screen, press **연결 새로 만들기** (Make a new connection) and wait about a minute. If that does not help, remove the extension in `chrome://extensions` and add it again [as described above](#2-connect-the-chrome-extension).
+In the app's `Chrome` screen, press **New connection** and wait about a minute. If that does not help, remove the extension in `chrome://extensions` and add it again [as described above](#2-connect-the-chrome-extension).
 
 </details>
 
@@ -167,42 +171,42 @@ Make sure Chrome is open and the tab with the comic is in front. If Chrome has b
 <details>
 <summary><b>The first page takes unusually long</b></summary>
 
-If you have just started the app or have not used it for a while, the models need to be loaded first. You can set a longer time in `설정` → `쉬는 동안 메모리 비우기` (Free memory while idle) to wait less often, but graphics memory stays in use for longer.
+If you have just started the app or have not used it for a while, the models need to be loaded first. You can set a longer time in `Settings` → `Free memory when idle` to wait less often, but graphics memory stays in use for longer.
 
 </details>
 
 <details>
 <summary><b>My games are running slowly</b></summary>
 
-Turn translation off in the popup or the app while you play. This frees all the memory, and automatic translation pauses until you turn it back on. `모델 내리기` (Unload models) in the app frees the same memory but leaves translation on, so the models load again when you turn a page.
+Turn translation off in the popup or the app while you play. This frees all the memory, and automatic translation pauses until you turn it back on. `Unload models` in the app frees the same memory but leaves translation on, so the models load again when you turn a page.
 
 </details>
 
 <details>
 <summary><b>Some images are not translated</b></summary>
 
-Small images, such as covers in a list, are skipped on purpose. To translate one, select it with `선택 영역의 이미지 번역`. DRM-protected content, videos and Chrome's own pages cannot be translated.
+Small images, such as covers in a list, are skipped on purpose. To translate one, select it with `Translate a selected area`. DRM-protected content, videos and Chrome's own pages cannot be translated.
 
 </details>
 
 <details>
 <summary><b>A name is translated incorrectly</b></summary>
 
-Enter its spelling in `작품·이름` in the app or `이름 후보` in the popup. The page you are reading is updated right away.
+Enter its spelling in `Works & names` in the app or `Suggested names` in the popup. The page you are reading is updated right away.
 
 </details>
 
 <details>
 <summary><b>The app says my model is not available</b></summary>
 
-Your account may no longer offer that model. Open `번역 설정` in the app again to refresh the list, then choose another one.
+Your account may no longer offer that model. Open `Translation` in the app again to refresh the list, then choose another one.
 
 </details>
 
 <details>
 <summary><b>Other errors</b></summary>
 
-First try `설정` → `번역 엔진 다시 시작` (Restart the translation engine). If that does not help, you can find the details in `설정` → `문제 기록` (Problem log).
+First try `Settings` → `Restart the translation engine`. If that does not help, you can find the details in `Settings` → `Logs`.
 
 </details>
 

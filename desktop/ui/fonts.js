@@ -1,12 +1,16 @@
 "use strict";
 /** The fonts of the translations: what is here, what can be downloaded and how it looks in a balloon. */
-const fontsScreen = ({ T, api, main, esc, button, goButton, report, toast, draw, size, reading, setReading }) => {
-  const USUAL = "system-ui, 'Noto Sans KR', sans-serif", SYLLABLES = 11172;
+const fontsScreen = ({ T, api, main, esc, fill, languageName, letters, button, goButton, report, toast, draw, size, reading, setReading }) => {
+  // Handwriting is measured with the same letters as in Chrome (letters.ts).
+  const ORDINARY = "\uac00\ub098\ub97c\ub9d0\ud588\uc694", SYLLABLES = 11172, KOREAN = ["ko", "en"];
+  const usual = () => letters(reading().targetLanguage) ?? "system-ui, sans-serif";
+  /** What the balloons say, in the language of the translations. */
+  const samples = () => T.samples[reading()?.targetLanguage] ?? T.samples.en;
   const loaded = new Map();
   let fonts = null, installed = null, busy = "", trying = null;
 
   const chosen = () => fonts.find(font => font.id === reading().font && font.here) ?? null;
-  const family = font => !font ? USUAL : font.kind === "installed" ? `'${esc(font.name)}', ${USUAL}` : `'app-${font.id}', ${USUAL}`;
+  const family = font => !font ? usual() : font.kind === "installed" ? `'${esc(font.name)}', ${usual()}` : `'app-${font.id}', ${usual()}`;
   /** Whether the font has a bold of its own; Windows draws one for its fonts. */
   const hasBold = font => !font?.files.length || font.files.length > 1 || font.files[0].weights[0] < font.files[0].weights[1];
   const scale = () => trying ?? reading().fontScale;
@@ -14,11 +18,11 @@ const fontsScreen = ({ T, api, main, esc, button, goButton, report, toast, draw,
   /** As in Chrome (letters.ts): handwriting, which is drawn small, is enlarged to what the usual letters look like. */
   function enlargement(font) {
     const pen = document.createElement("canvas").getContext("2d");
-    const [usual, here] = [USUAL, family(font)].map(fonts => {
+    const [ordinary, here] = [usual(), family(font)].map(fonts => {
       pen.font = `${reading().fontBold ? 600 : 400} 100px ${fonts}`;
-      return [...T.fonts.ordinary].map(letter => pen.measureText(letter)).reduce((sum, size) => sum + size.actualBoundingBoxAscent + size.actualBoundingBoxDescent, 0);
+      return [...ORDINARY].map(letter => pen.measureText(letter)).reduce((sum, size) => sum + size.actualBoundingBoxAscent + size.actualBoundingBoxDescent, 0);
     });
-    return Math.max(1, Math.min(1.35, usual / here || 1));
+    return Math.max(1, Math.min(1.35, ordinary / here || 1));
   }
   /** Fonts that are here are shown in their own letters. */
   async function showFiles() {
@@ -46,9 +50,9 @@ const fontsScreen = ({ T, api, main, esc, button, goButton, report, toast, draw,
     const t = T.fonts, bold = reading().fontBold && hasBold(font), share = scale() / 100 * enlargement(font);
     const text = (x, y, width, height, letters, content, more = "") => `<foreignObject x="${x}" y="${y}" width="${width}" height="${height}"><div style="font-family:${family(font)};font-weight:${bold ? 600 : 400};font-size:${(letters * share).toFixed(1)}px;${more}">${content}</div></foreignObject>`;
     return `<svg viewBox="0 0 400 420" role="img" aria-label="${t.preview}"><rect width="400" height="420" fill="#e3efe8"/><path d="M0 420V300L90 250l70 60 90-90 150 110v90z" fill="#b5d3c3"/>
-      <ellipse cx="130" cy="105" rx="112" ry="82" fill="#fff" stroke="#111" stroke-width="3"/>${text(45, 50, 170, 110, 25, t.sample)}
-      <ellipse cx="292" cy="240" rx="92" ry="66" fill="#fff" stroke="#111" stroke-width="3"/>${text(222, 196, 140, 88, 19, t.sampleSmall)}
-      ${text(24, 330, 352, 70, 40, t.sampleSound, "-webkit-text-stroke:5px #fff;paint-order:stroke fill")}</svg>`;
+      <ellipse cx="130" cy="105" rx="112" ry="82" fill="#fff" stroke="#111" stroke-width="3"/>${text(45, 50, 170, 110, 25, samples().sample)}
+      <ellipse cx="292" cy="240" rx="92" ry="66" fill="#fff" stroke="#111" stroke-width="3"/>${text(222, 196, 140, 88, 19, samples().sampleSmall)}
+      ${text(24, 330, 352, 70, 40, samples().sampleSound, "-webkit-text-stroke:5px #fff;paint-order:stroke fill")}</svg>`;
   }
 
   const screen = {
@@ -66,7 +70,7 @@ const fontsScreen = ({ T, api, main, esc, button, goButton, report, toast, draw,
         const here = !font || font.here, now = here && font === used, id = font?.id ?? "usual";
         const missing = !font?.missing ? "" : font.missing === SYLLABLES ? t.noKorean : t.someMissing;
         const facts = !font ? [t.usualText] : [t[font.kind], font.size ? size(font.size) : "", font.id in t.styles ? t.styles[font.id] : ""];
-        const sample = here ? `<p style="font-family:${family(font)}">${t.sample}</p>` : `<img src="samples/${font.id}.png" alt="${t.sample}" height="34">`;
+        const sample = here ? `<p style="font-family:${family(font)}">${samples().sample}</p>` : `<img src="samples/${font.id}.png" alt="" height="34">`;
         const actions = now ? `<b>${t.used}</b>` : busy === id ? `<span role="status">${t.getting}</span>` : !here ? button("fontGet", t.get, busy ? "disabled" : "", id)
           : `${button("fontUse", t.use, "", id)}${font ? button("fontRemove", t.remove, busy ? "disabled" : "", id) : ""}`;
         return `<div class="font ${now ? "now" : ""}"><div>${sample}<h3>${font ? esc(font.name) : t.usual}</h3><small>${facts.filter(Boolean).join(" · ")}${missing ? `<br>${missing}` : ""}${font?.licence ? `<br>${esc(font.licence)}` : ""}</small></div><div class="row">${actions}</div></div>`;
@@ -74,7 +78,7 @@ const fontsScreen = ({ T, api, main, esc, button, goButton, report, toast, draw,
       return `<div class="page wide">${head}${panel}<div class="fonts"><div class="try">${picture(used)}
         <label class="row sp"><span>${t.size}</span><input type="range" id="font-scale" min="80" max="120" step="5" value="${scale()}" aria-label="${t.size}"><output class="size">${scale()}%</output></label>
         <label class="row"><input type="checkbox" id="font-bold" ${now.fontBold && bold ? "checked" : ""} ${bold ? "" : "disabled"}>${t.bold}${bold ? "" : `<small>${t.oneWeight}</small>`}</label><small>${t.sizeText}</small></div>
-        <div class="page list"><div class="box">${[null, ...fonts].map(line).join("")}</div><small>${t.licences}</small><small>${t.ownFiles}</small></div></div></div>`;
+        <div class="page list"><div class="box">${[null, ...fonts].map(line).join("")}</div>${KOREAN.includes(now.targetLanguage) ? "" : `<small>${fill(t.otherLetters, { language: languageName(now.targetLanguage) })}</small>`}<small>${t.licences}</small><small>${t.ownFiles}</small></div></div></div>`;
     },
 
     /** The preview follows the slider; the size is stored when it is let go. */

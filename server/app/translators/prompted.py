@@ -11,8 +11,8 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 
 from app.core.errors import ProviderError
-from app.models.schemas import LanguageInfo, TranslationItem, TranslationResult
-from app.translators.base import LANGUAGE_NAMES, LANGUAGES
+from app.core.languages import LANGUAGES, english
+from app.models.schemas import TranslationItem, TranslationResult
 from app.translators.segments import earlier_message, is_usable, marked, normalized, parse_segments, report_finished
 
 
@@ -42,8 +42,8 @@ def user_message(
     items: list[TranslationItem], source: str, target: str, strict: bool = False, earlier: Sequence[tuple[str, str]] = (),
 ) -> str:
     names = {key: value for item in items for key, value in item.glossary.items()}
-    origin = f" from {LANGUAGE_NAMES[source]}" if source in LANGUAGE_NAMES else ""
-    parts = [f"Translate{origin} into {LANGUAGE_NAMES.get(target, target)}."]
+    origin = f" from {english(source)}" if source in LANGUAGES else ""
+    parts = [f"Translate{origin} into {english(target)}."]
     if names:
         parts.append("Use these names exactly as given:\n" + "\n".join(f"{key} = {value}" for key, value in names.items()))
     if earlier:
@@ -72,9 +72,6 @@ class PromptedProvider:
     async def _ask(self, message: str, on_progress: Callable[[str], None] | None) -> Answer:
         """Send ``message`` with the instructions, and note the finished answer in ``last_answers``."""
         raise NotImplementedError
-
-    async def get_supported_languages(self) -> list[LanguageInfo]:
-        return LANGUAGES
 
     async def _translate(
         self, items: list[TranslationItem], source: str, target: str, strict: bool = False,
@@ -111,7 +108,7 @@ class PromptedProvider:
                     raise
         return [TranslationResult(
             id=item.id, source_text=item.text, translated_text=found.get(item.id, ""), success=item.id in found,
-            error=None if item.id in found else "번역이 빠졌거나 원문 글자가 남았습니다.") for item in items]
+            error=None if item.id in found else "The answer is missing or holds letters of the original") for item in items]
 
     async def propose_names(self, names: list[str]) -> dict[str, list[str]]:
         """Guess Korean spellings for Japanese names. They are only choices for the user."""

@@ -10,8 +10,8 @@ import logging
 import re
 
 from app.core.errors import ProviderError
+from app.core.languages import english
 from app.models.schemas import TranslationItem, TranslationResult
-from app.translators.base import LANGUAGE_NAMES
 from app.translators.ollama import (
     LARGE_CONTEXT, SMALL_CONTEXT, SMALL_CONTEXT_CHARACTERS, TRANSLATEGEMMA_BATCH_SIZE, OllamaProvider,
 )
@@ -45,8 +45,8 @@ class OwnModelProvider(OllamaProvider):
     ) -> str:
         if self._instructs:
             return self._hy_mt3_prompt(text, target, markers, strict, glossary)
-        language = LANGUAGE_NAMES.get(self._detect_source_language(text) if source == "auto" else source, source)
-        return f"Translate the following {language} text into {LANGUAGE_NAMES.get(target, target)}:\n{text}"
+        language = english(self._detect_source_language(text) if source == "auto" else source)
+        return f"Translate the following {language} text into {english(target)}:\n{text}"
 
     async def translate_batch(self, items, source_language, target_language, on_text=None) -> list[TranslationResult]:
         source = self._detect_source_language("".join(item.text for item in items)) if source_language == "auto" else source_language
@@ -69,4 +69,4 @@ class OwnModelProvider(OllamaProvider):
             ):
                 logger.info("%s: batches of %d, instructions %s", self.model_name, self.largest_batch, self._instructs)
                 return
-        raise ProviderError("unsupported_model", "이 모델은 번역 요청에 맞게 답하지 않아 쓸 수 없습니다. 앱의 번역 설정에서 다른 모델을 고르세요.", 422)
+        raise ProviderError("unsupported_model", "local.unsupported", 422)

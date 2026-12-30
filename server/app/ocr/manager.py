@@ -15,6 +15,7 @@ from pathlib import Path
 
 import psutil
 
+from app.core.languages import LANGUAGES
 from app.core.warm_models import free_gpu_mib
 from app.core.errors import OCRUnavailableError, ServiceError
 from app.models.schemas import OCRModelInfo
@@ -158,7 +159,7 @@ class OCRModelManager:
             for directory in installed:
                 target = directory.resolve()
                 if target.parent.parent != root:
-                    raise ServiceError("unsafe_model_path", "OCR 모델 업데이트 경로가 안전하지 않습니다.", 500)
+                    raise ServiceError("unsafe_model_path", "The folder of the model is not safe", 500)
                 shutil.rmtree(target)
             versions[model_id] = expected
         elif previous is None:
@@ -181,7 +182,7 @@ class OCRModelManager:
             # Takes seconds the first time, in which the translation model can start.
             await asyncio.to_thread(self._import_paddle)
         except ImportError as exc:
-            raise OCRUnavailableError("not_installed", "PaddleOCR가 설치되지 않았습니다. setup-windows.ps1 -WithOCR을 실행하세요.", 503) from exc
+            raise OCRUnavailableError("not_installed", "PaddleOCR is not installed. Run setup-windows.ps1 -WithOCR", 503) from exc
         try:
             from paddleocr import PaddleOCR
 
@@ -219,7 +220,7 @@ class OCRModelManager:
             self._errors[model_id] = str(exc)
             message = str(exc).lower()
             code = "out_of_memory" if "memory" in message or "alloc" in message else "unavailable"
-            raise OCRUnavailableError(code, f"OCR 모델을 불러오지 못했습니다: {definition.display_name}", 503) from exc
+            raise OCRUnavailableError(code, "api.readerFailed", 503, model=definition.display_name) from exc
 
     @staticmethod
     def _import_paddle() -> None:
@@ -228,7 +229,7 @@ class OCRModelManager:
 
     async def load(self, model_id: str) -> object:
         if model_id not in MODELS:
-            raise ServiceError("model_not_found", "지원하지 않는 OCR 모델입니다.", 404)
+            raise ServiceError("model_not_found", "No such model", 404)
         async with self._locks[model_id]:
             if model_id not in self._loaded:
                 await self._evict_if_needed()
@@ -312,7 +313,7 @@ class OCRModelManager:
         while len(self._loaded) >= self.max_loaded:
             victim = next((key for key, value in self._loaded.items() if value.references == 0), None)
             if victim is None:
-                raise OCRUnavailableError("out_of_memory", "모든 OCR 모델이 현재 작업 중이라 새 모델을 불러올 수 없습니다.", 409)
+                raise OCRUnavailableError("out_of_memory", "api.readersBusy", 409)
             await self.unload(victim)
 
     async def unload_idle(self) -> None:
@@ -326,7 +327,7 @@ class OCRModelManager:
         if not record:
             return
         if record.references:
-            raise ServiceError("model_in_use", "현재 작업에서 사용하는 모델은 해제할 수 없습니다.", 409)
+            raise ServiceError("model_in_use", "The model is in use", 409)
         started = time.perf_counter()
         del self._loaded[model_id]
         record.supplementary = None
@@ -428,7 +429,7 @@ class OCRModelManager:
             disk = self._disk_usage(model_id)
             record = self._loaded.get(model_id)
             result.append(OCRModelInfo(
-                id=model_id, display_name=definition.display_name, languages=list(definition.languages), group=definition.group,
+                id=model_id, display_name=definition.display_name, languages=[code for code, language in LANGUAGES.items() if language.reader == model_id], group=definition.group,
                 version=definition.version, supported=True, installed=bool(disk) or record is not None, loaded=record is not None,
                 disk_usage=disk, last_used_at=record.last_used if record else None, error=self._errors.get(model_id),
             ))

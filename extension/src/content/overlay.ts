@@ -1,8 +1,9 @@
 import type { BackgroundPatch, CaptureRect, ImageRegion, LayoutShape, PartialTranslation } from "../shared/types";
 import { OVERLAY_LETTER_SPACING, BREAKS, fitBalloonText, textWidthUnits, type BalloonText } from "./balloonText";
-import { letters, OVERLAY_LINE_HEIGHT } from "./letters";
+import { letters, OVERLAY_LINE_HEIGHT, writtenIn } from "./letters";
 import { canBreak, piecesOf } from "./wordBreaks";
 import { canvasRevision, clippedRect, drawnRect, imageKey, intersect, isBlank, pagedCanvases, targetAt, type ImageTarget } from "./imageTargets";
+import { fill, texts } from "../shared/texts";
 
 const ATTR = "data-wit-overlay";
 const REGION = "region";
@@ -515,15 +516,15 @@ function showReadingPanel(): void {
   const existing = document.querySelector(`[${ATTR}="reader"]`);
   if (existing) { existing.remove(); return; }
   const panel = document.createElement('section');
-  panel.setAttribute(ATTR, 'reader'); panel.setAttribute('role', 'region'); panel.setAttribute('aria-label', '번역 크게 읽기');
+  panel.setAttribute(ATTR, 'reader'); panel.setAttribute('role', 'region'); panel.setAttribute('aria-label', texts().page.read);
   Object.assign(panel.style, {all:'initial',position:'fixed',right:'18px',top:'18px',width:'min(420px, calc(100vw - 36px))',maxHeight:'calc(100vh - 100px)',overflowY:'auto',boxSizing:'border-box',padding:'18px',background:'#fff',color:'#111827',border:'1px solid #94a3b8',borderRadius:'12px',boxShadow:'0 5px 22px #0005',zIndex:'2147483647',pointerEvents:'auto',font:'18px/1.65 system-ui, sans-serif'});
-  const close = document.createElement('button'); close.textContent='크게 읽기 닫기';close.type='button';
+  const close = document.createElement('button'); close.textContent=texts().page.closeLarge;close.type='button';
   close.style.cssText='all:initial;display:block;padding:8px 12px;background:#e2e8f0;border-radius:8px;cursor:pointer;font:600 14px system-ui;color:#111827';
   close.onclick=()=>panel.remove();panel.append(close);
-  const heading=document.createElement('p');heading.textContent='원본 위치는 그대로 두고 번역문을 크게 표시합니다.';
+  const heading=document.createElement('p');heading.textContent=texts().page.largeText;
   heading.style.cssText='all:initial;display:block;margin:12px 0;font:14px/1.5 system-ui;color:#475569';panel.append(heading);
   shown.forEach(({region},index)=>{
-    const paragraph=document.createElement('p');paragraph.lang='ko';paragraph.textContent=`${index+1}. ${region.translated_text}`;
+    const paragraph=document.createElement('p');paragraph.lang=writtenIn();paragraph.textContent=`${index+1}. ${region.translated_text}`;
     paragraph.style.cssText='all:initial;display:block;margin:14px 0;padding-bottom:12px;border-bottom:1px solid #e2e8f0;font:18px/1.65 system-ui,sans-serif;color:#111827;word-break:keep-all;overflow-wrap:anywhere;white-space:pre-wrap';
     panel.append(paragraph);
   });
@@ -540,8 +541,8 @@ function showToolbar(): void {
     background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: "12px",
     boxShadow: "0 5px 18px rgba(15,23,42,.28)", zIndex: "2147483647", pointerEvents: "auto"
   });
-  toolbar.append(makeViewButton("번역 보기", true), makeViewButton("원본 보기", false));
-  const reading = document.createElement('button');reading.type='button';reading.textContent='크게 읽기';
+  toolbar.append(makeViewButton(texts().page.translation, true), makeViewButton(texts().page.original, false));
+  const reading = document.createElement('button');reading.type='button';reading.textContent=texts().page.large;
   reading.style.cssText="appearance:none;border:0;border-radius:8px;padding:8px 12px;cursor:pointer;font:700 13px/1 system-ui;background:#e2e8f0;color:#334155";
   reading.onclick=event=>{event.stopPropagation();showReadingPanel();};toolbar.append(reading);
   document.documentElement.appendChild(toolbar);
@@ -553,7 +554,7 @@ async function drawSourcePatch(
   regionLeft: number, regionTop: number, viewport: CaptureViewport,
 ): Promise<HTMLCanvasElement> {
   if (!/^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/.test(patch.image_data_url)) {
-    throw new Error("원문 복원 이미지 형식이 올바르지 않습니다.");
+    throw new Error("The redrawn background is no PNG");
   }
   // Decode a local Blob rather than loading a page <img>. This works even
   // when a site's Content Security Policy prohibits data: image URLs.
@@ -562,7 +563,7 @@ async function drawSourcePatch(
   try {
     if (bitmap.width !== (patch.pixel_width ?? patch.box.width)
       || bitmap.height !== (patch.pixel_height ?? patch.box.height)) {
-      throw new Error("원문 복원 이미지의 좌표와 크기가 일치하지 않습니다.");
+      throw new Error("The redrawn background has another size");
     }
     const canvas = document.createElement("canvas");
     canvas.dataset.witSourceCover = "";
@@ -570,7 +571,7 @@ async function drawSourcePatch(
     canvas.width = bitmap.width;
     canvas.height = bitmap.height;
     const context = canvas.getContext("2d");
-    if (!context) throw new Error("원문 복원 이미지를 표시할 수 없습니다.");
+    if (!context) throw new Error("No canvas");
     context.drawImage(bitmap, 0, 0);
     Object.assign(canvas.style, {
       all: "initial", position: "absolute", display: "block", pointerEvents: "none",
@@ -720,7 +721,8 @@ function drawRegion(region: ImageRegion, { scaleX, scaleY, viewport }: ShownRegi
     });
   } else if (/\p{Script=Hangul}/u.test(region.translated_text)) appendWords(text, content);
   else text.textContent = region.translated_text;
-  if (/\p{Script=Hangul}/u.test(region.translated_text)) text.lang = "ko";
+  // Chinese and Japanese share characters that look different.
+  text.lang = /\p{Script=Hangul}/u.test(region.translated_text) ? "ko" : writtenIn();
   Object.assign(text.style, {
     all: "initial",
     display: "block", width: verticalWriting ? "auto" : "100%", height: verticalWriting ? "100%" : "auto",
@@ -742,7 +744,7 @@ function drawRegion(region: ImageRegion, { scaleX, scaleY, viewport }: ShownRegi
   });
   textLayer.appendChild(text);
   el.appendChild(textLayer);
-  el.title = `번역: ${region.translated_text}`;
+  el.title = fill(texts().page.tip, { text: region.translated_text });
   document.documentElement.append(under, el);
   // Balloon lines were measured before they were placed. Fitting them again
   // would shrink nearly all of them, because a font's glyph box is taller
@@ -762,7 +764,7 @@ function drawRegion(region: ImageRegion, { scaleX, scaleY, viewport }: ShownRegi
       el.style.opacity = "1";
     }).catch(error => {
       // Never show translated text over still-visible source lettering.
-      console.warn("원문 복원 표시 실패; 원본을 유지합니다.", error);
+      console.warn("The background could not be drawn; the original stays", error);
       el.remove();
       under.remove();
     });

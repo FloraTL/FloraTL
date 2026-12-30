@@ -14,6 +14,7 @@ from app.api.routes import router, start_local_service
 from app.api.desktop import router as desktop_router
 from app.api.fonts import router as fonts_router
 from app.api.glossary import router as glossary_router
+from app.core import interface
 from app.core.earlier_lines import EarlierLines
 from app.core.glossary import NameGlossaryStore
 from app.cache.sqlite_cache import SQLiteCache
@@ -60,6 +61,7 @@ class Services:
 
 
 def build_services(settings: Settings) -> Services:
+    interface.keep_in(settings.data_dir / "language.json")
     cache = SQLiteCache(settings.cache_path)
     preferences = RuntimePreferences(settings.preferences_path)
     secrets = SecretStore(settings.data_dir / "secrets")

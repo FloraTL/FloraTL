@@ -18,6 +18,8 @@ from pydantic import TypeAdapter, ValidationError
 from app.core.errors import ServiceError, TranslationOffError
 from app.core.glossary import WorkContext, automatic_key
 from app.core import reading_settings, warm_models
+from app.core.interface import language, say
+from app.core.languages import offered
 from app.core.security import require_pairing_token
 from app.models.schemas import (
     CLOUD_RECIPIENTS, Box, ImageRegion, ImageTranslationResponse, OCRPreprocessOptions, OCRResponse, ProviderId,
@@ -36,13 +38,12 @@ from app.ocr.restoration_cache import prepare_cached
 from app.ocr.speech_reader import release_shared_reader
 from app.ocr.partial_page import PartialPage
 from app.ocr.preprocessing import load_and_validate_image
-from app.translators.base import LANGUAGES
 from app.translators.manager import local_fallbacks
 from app.translators.ollama import OllamaProvider
 
 
 # Also the version of the extension that the program puts on the disk.
-VERSION = "1.0.1"
+VERSION = "1.0.2"
 router = APIRouter()
 PICTURES = TypeAdapter(list[Box])
 logger = logging.getLogger(__name__)
@@ -180,11 +181,11 @@ async def release_ollama_if_used(request: Request, provider: str | None) -> None
 
 async def read_image(file: UploadFile, request: Request) -> tuple[bytes, object]:
     if file.content_type not in {"image/png", "image/jpeg", "image/webp"}:
-        raise HTTPException(415, detail={"code": "invalid_mime", "message": "PNG, JPEG 또는 WebP 이미지만 지원합니다."})
+        raise HTTPException(415, detail={"code": "invalid_mime", "message": "Only PNG, JPEG and WebP"})
     settings = services(request).settings
     data = await file.read(settings.max_image_bytes + 1)
     if len(data) > settings.max_image_bytes:
-        raise HTTPException(413, detail={"code": "image_too_large", "message": "이미지가 허용 크기를 초과합니다."})
+        raise HTTPException(413, detail={"code": "image_too_large", "message": say("api.imageTooLarge")})
     try:
         return data, load_and_validate_image(data, settings.max_image_pixels)
     except ValueError as exc:
@@ -204,7 +205,7 @@ async def provider_statuses(request: Request):
     if manager is not None:
         for index, status in enumerate(statuses):
             if status.provider_id == "ollama" and status.status == "not_running" and manager.ollama_exe.is_file() and not services(request).translators.providers["ollama"].has_any_model:
-                statuses[index] = status.model_copy(update={"status": "missing_model", "message": "번역 모델이 없음"})
+                statuses[index] = status.model_copy(update={"status": "missing_model", "message": "No translation model"})
                 continue
             installed = (
                 status.provider_id == "libretranslate" and manager.libre_exe.is_file()
@@ -213,10 +214,10 @@ async def provider_statuses(request: Request):
             )
             if installed and status.status == "not_running":
                 statuses[index] = status.model_copy(
-                    update={"status": "ready", "message": "절전 대기 · 번역 요청 시 자동 시작"}
+                    update={"status": "ready", "message": "Starts with the next translation"}
                 )
             elif status.provider_id in ("libretranslate", "ollama") and status.status == "not_running":
-                statuses[index] = status.model_copy(update={"status": "not_installed", "message": "설치되지 않음"})
+                statuses[index] = status.model_copy(update={"status": "not_installed", "message": "Not installed"})
     return statuses
 
 
@@ -224,13 +225,13 @@ async def provider_statuses(request: Request):
 async def provider_health(provider_id: str, request: Request):
     provider = services(request).translators.providers.get(provider_id)
     if not provider:
-        raise HTTPException(404, detail={"code": "provider_not_found", "message": "번역 공급자를 찾을 수 없습니다."})
+        raise HTTPException(404, detail={"code": "provider_not_found", "message": "No such translator"})
     return await provider.health_check()
 
 
 @router.get("/v1/languages")
 async def languages():
-    return LANGUAGES
+    return offered()
 
 
 @router.get("/v1/models/ocr")
@@ -242,16 +243,16 @@ async def ocr_models(request: Request):
 async def download_ocr_model(body: dict, request: Request):
     model_id = str(body.get("model_id", ""))
     if model_id not in MODELS:
-        raise HTTPException(404, detail={"code": "model_not_found", "message": "OCR 모델을 찾을 수 없습니다."})
+        raise HTTPException(404, detail={"code": "model_not_found", "message": "No such model"})
     await services(request).ocr_manager.load(model_id)
-    return {"modelId": model_id, "status": "installed", "message": "모델 다운로드와 초기화를 완료했습니다."}
+    return {"modelId": model_id, "status": "installed", "message": "Downloaded and opened"}
 
 
 @router.delete("/v1/models/ocr/{model_id}", dependencies=[Depends(require_pairing_token)])
 async def delete_ocr_model(model_id: str, request: Request):
     manager = services(request).ocr_manager
     await manager.unload(model_id)
-    return {"modelId": model_id, "status": "unloaded", "message": "메모리에서 해제했습니다. 공유 PaddleOCR 캐시 파일은 안전을 위해 유지합니다."}
+    return {"modelId": model_id, "status": "unloaded", "message": "Freed. Its files stay"}
 
 
 @router.post("/v1/models/ocr/{model_id}/load", dependencies=USES_MODELS)
@@ -316,7 +317,7 @@ def parse_options(raw: str | None) -> OCRPreprocessOptions:
     try:
         return OCRPreprocessOptions.model_validate_json(raw) if raw else OCRPreprocessOptions()
     except Exception as exc:
-        raise HTTPException(422, detail={"code": "invalid_preprocessing", "message": "OCR 전처리 설정이 올바르지 않습니다."}) from exc
+        raise HTTPException(422, detail={"code": "invalid_preprocessing", "message": "Wrong preprocessing"}) from exc
 
 
 @router.post("/v1/ocr", response_model=OCRResponse, dependencies=USES_MODELS)
@@ -358,19 +359,19 @@ async def translate_image(
     except (ValueError, KeyError) as exc:
         raise HTTPException(422, detail={'message': str(exc)}) from exc
     if provider not in get_args(ProviderId):
-        raise HTTPException(422, detail={"code": "invalid_provider", "message": "지원하지 않는 번역 방식입니다."})
+        raise HTTPException(422, detail={"code": "invalid_provider", "message": "No such translator"})
     if provider in CLOUD_RECIPIENTS and not cloud_consent:
-        raise HTTPException(422, detail={"code": "cloud_consent_required", "message": f"{CLOUD_RECIPIENTS[provider]} 전송 동의가 필요합니다. 팝업에서 번역 방식을 다시 골라 주세요."})
+        raise HTTPException(422, detail={"code": "cloud_consent_required", "message": say("api.needsConsent", service=CLOUD_RECIPIENTS[provider])})
     data, loaded_image = await read_image(image, request)
     selected_model = model_id or model_for_language(source_language)
     options = parse_options(preprocessing)
     try:
         picture_boxes = PICTURES.validate_json(pictures) if pictures else []
     except ValidationError as exc:
-        raise HTTPException(422, detail={"code": "invalid_pictures", "message": "이미지 위치 정보가 올바르지 않습니다."}) from exc
+        raise HTTPException(422, detail={"code": "invalid_pictures", "message": "Wrong places of the pictures"}) from exc
     job_id = job_id or f"job-{uuid.uuid4().hex}"
     if not job_id.startswith("job-") or len(job_id) > 84:
-        raise HTTPException(422, detail={"code": "invalid_job_id", "message": "작업 ID가 올바르지 않습니다."})
+        raise HTTPException(422, detail={"code": "invalid_job_id", "message": "Wrong job ID"})
 
     def translate(emit):
         def emit_and_tell(value: ImageRegion | ImageTranslationResponse) -> None:
@@ -407,14 +408,14 @@ async def stream_page(translate: Callable, width: int, height: int):
         try:
             await translate(emit)
         except asyncio.CancelledError:
-            failure = {"code": "cancelled", "message": "번역을 취소했습니다."}
+            failure = {"code": "cancelled", "message": say("api.cancelled")}
         except ServiceError as error:
             failure = {"code": error.code, "message": error.message}
         except HTTPException as error:
             failure = error.detail
         except Exception:
             logger.exception("Could not translate the page")
-            failure = {"code": "internal_error", "message": "이미지를 번역하는 중 오류가 발생했습니다."}
+            failure = {"code": "internal_error", "message": say("api.failed")}
         else:
             return
         if not answered:
@@ -606,9 +607,9 @@ async def set_memory_mode(body: dict, request: Request):
     mode = str(body.get("mode", "auto"))
     custom_limit = body.get("custom_limit")
     if mode not in {"auto", "low", "balanced", "fast", "custom"}:
-        raise HTTPException(422, detail={"code": "invalid_memory_mode", "message": "메모리 모드가 올바르지 않습니다."})
+        raise HTTPException(422, detail={"code": "invalid_memory_mode", "message": "No such mode"})
     if custom_limit is not None and (not isinstance(custom_limit, int) or not 1 <= custom_limit <= 8):
-        raise HTTPException(422, detail={"code": "invalid_model_limit", "message": "모델 제한은 1~8이어야 합니다."})
+        raise HTTPException(422, detail={"code": "invalid_model_limit", "message": "The limit has to be from 1 to 8"})
     services(request).ocr_manager.configure_mode(mode, custom_limit)
     return {"mode": mode, "maxLoadedModels": services(request).ocr_manager.max_loaded}
 
@@ -649,12 +650,12 @@ async def optimize_memory(request: Request, keep_ollama_ready: bool = False):
         return {
             "status": "scheduled", "ollamaUnloaded": False, "ollamaProcessStopped": False,
             "ocrModelsUnloaded": 0, "libreTranslateStopped": False, "freedRamBytes": 0, "freedVramBytes": 0,
-            "message": f"{request.app.state.idle_releaser.delay:.0f}초 동안 번역이 없으면 모델 메모리를 자동으로 정리합니다.",
+            "message": f"The models are freed after {request.app.state.idle_releaser.delay:.0f} seconds without a page",
         }
     if registry.active_count:
         raise HTTPException(
             409,
-            detail={"code": "jobs_active", "message": "번역 작업이 진행 중입니다. 완료하거나 취소한 뒤 다시 시도하세요."},
+            detail={"code": "jobs_active", "message": "A page is being translated"},
         )
     return await release_models(request, keep_ollama_ready)
 
@@ -711,7 +712,7 @@ async def release_models(request: Request, keep_ollama_ready: bool = False) -> d
         "libreTranslateStopped": libre_stopped,
         "freedRamBytes": freed_ram,
         "freedVramBytes": freed_vram,
-        "message": "번역 결과와 캐시는 유지하고 사용하지 않는 로컬 모델 메모리를 정리했습니다.",
+        "message": "Freed the local models",
     }
 
 
@@ -725,13 +726,13 @@ async def set_translation_state(body: dict, request: Request, background: Backgr
     """Turn translation on, or off: stop running pages, free all models and refuse new pages."""
     enabled = body.get("enabled")
     if not isinstance(enabled, bool):
-        raise HTTPException(422, detail={"code": "invalid_translation_state", "message": "번역 사용 값은 true 또는 false여야 합니다."})
+        raise HTTPException(422, detail={"code": "invalid_translation_state", "message": "enabled has to be true or false"})
     state = request.app.state
     async with state.translation_switch:
         # First, so that no tab can start a page while the models are leaving.
         await services(request).preferences.set_translation_enabled(enabled)
         if enabled:
-            return {"enabled": True, "cancelled": 0, "message": "번역을 켰습니다. 모델은 번역할 때 올라옵니다."}
+            return {"enabled": True, "cancelled": 0, "message": say("api.turnedOn")}
         cancelled = await services(request).jobs.cancel_all(timeout=30)
         try:
             await release_models(request)
@@ -741,7 +742,7 @@ async def set_translation_state(body: dict, request: Request, background: Backgr
     # Only the end of the process returns what the GPU libraries hold (2 GB).
     if state.restart_app is not None:
         background.add_task(state.restart_app)
-    return {"enabled": False, "cancelled": cancelled, "message": "번역을 껐습니다. 다시 켤 때까지 모델을 올리지 않습니다."}
+    return {"enabled": False, "cancelled": cancelled, "message": say("api.turnedOff")}
 
 
 def reading_answer(request: Request) -> dict:
@@ -749,7 +750,7 @@ def reading_answer(request: Request) -> dict:
     return {
         "settings": preferences.reading, "imported": preferences.reading_imported,
         "translationEnabled": preferences.translation_enabled, "version": VERSION,
-        "letters": services(request).fonts.letters(preferences.reading),
+        "letters": services(request).fonts.letters(preferences.reading), "interfaceLanguage": language(),
     }
 
 
@@ -762,9 +763,9 @@ async def get_reading_settings(request: Request):
 async def set_reading_settings(body: dict, request: Request):
     wrong = [name for name, value in body.items() if not reading_settings.is_valid(name, value)]
     if wrong:
-        raise HTTPException(422, detail={"code": "invalid_reading_setting", "message": f"설정 값이 올바르지 않습니다: {', '.join(wrong)}"})
+        raise HTTPException(422, detail={"code": "invalid_reading_setting", "message": f"Wrong values: {', '.join(wrong)}"})
     if reading_settings.lacks_consent({**services(request).preferences.reading, **body}):
-        raise HTTPException(422, detail={"code": "cloud_consent_required", "message": "이 번역 방식은 먼저 전송 동의가 필요합니다."})
+        raise HTTPException(422, detail={"code": "cloud_consent_required", "message": "The user has not agreed to this service"})
     before = services(request).preferences.reading["provider"]
     await services(request).preferences.set_reading(body)
     if services(request).preferences.reading["provider"] != before:
@@ -790,7 +791,7 @@ async def get_update_settings(request: Request):
 async def set_update_settings(body: dict, request: Request):
     enabled = body.get("auto_update_enabled")
     if not isinstance(enabled, bool):
-        raise HTTPException(422, detail={"code": "invalid_auto_update_setting", "message": "자동 업데이트 값은 true 또는 false여야 합니다."})
+        raise HTTPException(422, detail={"code": "invalid_auto_update_setting", "message": "auto_update_enabled has to be true or false"})
     await services(request).preferences.set_auto_update_enabled(enabled)
     services(request).ocr_manager.configure_auto_updates(enabled)
     return services(request).preferences.public_status()

@@ -30,6 +30,7 @@ from Crypto.PublicKey import RSA
 from Crypto.Signature import pkcs1_15
 
 from app.core.errors import ProviderError
+from app.core.interface import say
 from app.core.secret_store import SecretStore
 
 logger = logging.getLogger(__name__)
@@ -207,7 +208,7 @@ class ChatGPTLogin:
                     ours = method == "GET" and address.path == CALLBACK and secrets.compare_digest(values.get("state", "").encode(), attempt.state.encode())
                     if ours and not attempt.answer.done():
                         attempt.answer.set_result(values)
-                    text = "로그인 결과를 앱에서 확인하세요. 이 탭은 닫아도 됩니다." if ours else "이 주소는 로그인할 때만 씁니다."
+                    text = say("chatgpt.seeApp" if ours else "chatgpt.onlySignIn")
                     page = PAGE.format(text=text).encode()
                     writer.write((f"HTTP/1.1 {'200 OK' if ours else '404 Not Found'}\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {len(page)}\r\n"
                                   "Cache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nConnection: close\r\n\r\n").encode() + page)
@@ -299,9 +300,9 @@ class ChatGPTLogin:
     async def access_token(self, refused: str = "") -> str:
         """A token for the next request. ``refused`` is one that OpenAI did not accept."""
         if not self.signed_in:
-            raise ProviderError("signed_out", "ChatGPT 로그인이 필요합니다. 앱의 번역 설정에서 로그인하세요.", 401)
+            raise ProviderError("signed_out", "chatgpt.signIn", 401)
         if not self.may_use_plan:
-            raise ProviderError("unauthorized", "ChatGPT 요금제를 쓰는 것이 허용되지 않았습니다. 앱의 번역 설정에서 허용하세요.", 403)
+            raise ProviderError("unauthorized", "chatgpt.allowPlan", 403)
         record = self._record
         if record["accessToken"] == refused or record["expiresAt"] - time.time() < RENEW_BEFORE:
             if self._renewal is None or self._renewal.done():
@@ -310,7 +311,7 @@ class ChatGPTLogin:
             # time, and it ends even when the page that needed it is cancelled.
             await asyncio.shield(self._renewal)
             if not self.signed_in:
-                raise ProviderError("signed_out", "ChatGPT에서 로그아웃했습니다.", 401)
+                raise ProviderError("signed_out", "chatgpt.signedOut", 401)
         return self._record["accessToken"]
 
     async def _renew(self) -> None:
@@ -322,10 +323,10 @@ class ChatGPTLogin:
             logger.warning("The ChatGPT login could not be renewed: %s", exc.code)
             if exc.code in ENDED:
                 await self._forget_tokens()
-                raise ProviderError("signed_out", "ChatGPT 로그인이 끝났습니다. 앱의 번역 설정에서 다시 로그인하세요.", 401) from None
-            raise ProviderError("unavailable", "ChatGPT 로그인을 이어 가지 못했습니다.") from None
+                raise ProviderError("signed_out", "chatgpt.ended", 401) from None
+            raise ProviderError("unavailable", "chatgpt.notRenewed") from None
         except httpx.HTTPError as exc:
-            raise ProviderError("unavailable", "OpenAI에 연결할 수 없습니다.") from exc
+            raise ProviderError("unavailable", "chatgpt.unreachable") from exc
         await self._save({**record, "refreshToken": ""}, answer)
 
     async def _forget_tokens(self) -> None:

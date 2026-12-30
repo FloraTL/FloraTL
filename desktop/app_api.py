@@ -1,7 +1,7 @@
 """Everything the window's page can ask for. No other code talks to the page.
 
 Every public method of ``AppApi`` can be called from ``ui/app.js`` and answers
-with plain values. Messages are codes; their text is in ``ui/ko.json``. The
+with plain values. Messages are codes; their text is in ``locales``. The
 pairing token never goes to the page.
 """
 from __future__ import annotations
@@ -23,16 +23,16 @@ from urllib.parse import quote
 
 import own_models
 
-from app_paths import APP_VERSION, SERVER_PORT, bundle_dir, data_dir, extension_dir, frozen, logs_dir, models_dir, prepare_files
+from app.core import interface
+from app_paths import APP_VERSION, SERVER_PORT, bundle_dir, data_dir, extension_dir, frozen, language_file, logs_dir, models_dir, prepare_files
 from app_window import choose_file
 from components import PARTS, ComponentInstaller
 from engine_supervisor import EngineSupervisor
 from local_services import LocalServiceInstaller
 from own_models import Found, OwnModelError
 from win32_clipboard import copy_text
-from windows_fonts import korean_fonts
+from windows_fonts import fonts_for
 
-NAMES_FILE = "이름 사전.json"
 PAGES = {
     "chatgpt_usage": "https://chatgpt.com/settings/usage",
     "antigravity_setup": "https://antigravity.google/docs/install",
@@ -109,6 +109,7 @@ class AppApi:
     def __init__(self, root: Path, engine: EngineSupervisor, installer: LocalServiceInstaller, setup: ComponentInstaller,
                  port: int = SERVER_PORT, own_engine: bool = False):
         # pywebview offers every attribute without a leading underscore to the page.
+        interface.keep_in(language_file(root))
         self._root = root
         self._engine = engine
         self._installer = installer
@@ -172,6 +173,24 @@ class AppApi:
             logger.warning("%s: %s", code, error)
             return {"ok": False, "code": code, "detail": str(error)}
 
+    # Language of the texts
+    def texts(self) -> dict:
+        """All texts of the page, in the user's language, and what they can choose from."""
+        known, code = interface.locales(), interface.language()
+        return {
+            **interface.section("app"), "language": {**known[code]["language"], "code": code}, "interfaceLanguages": interface.names(),
+            # The balloons of the font screen speak the language of the translations.
+            "samples": {other: {name: texts["app"]["fonts"][name] for name in ("sample", "sampleSmall", "sampleSound")} for other, texts in known.items()},
+        }
+
+    def choose_language(self, code: str) -> dict:
+        """The engine reads the same file, and Chrome asks the engine once a minute."""
+        return self._call(lambda: interface.choose(code), "save_failed")
+
+    def let_translations_follow(self, choice: str) -> dict:
+        """What to do with the language of the translations when that of the interface changes."""
+        return self._call(lambda: interface.let_translations_follow(choice), "save_failed")
+
     # Home
     def state(self) -> dict:
         """Asked every second. A busy engine keeps the last answer."""
@@ -195,7 +214,8 @@ class AppApi:
             "autoUpdate": self._last.get("autoUpdateEnabled", False),
             "idleRelease": self._last.get("idleReleaseEnabled", True),
             "idleSeconds": self._last.get("idleReleaseSeconds", 300),
-            "reading": self._last.get("reading"), "readingImported": self._last.get("readingImported", True), "logins": self._last.get("logins"),
+            "reading": self._last.get("reading"), "readingImported": self._last.get("readingImported", True), "logins": self._last.get("logins"), "languages": self._last.get("languages"),
+            "translationsFollow": interface.translations_follow(),
             "wantedScreen": self._last.get("wantedScreen"), "start": self._last.get("start"),
             "chrome": "refused" if refused > seen else "seen" if self._seen else "unknown",
             "chromeSeenAt": self._seen, "localModels": models, "localAi": local, "localUpdate": local and not self._own_engine and bool(self._setup.missing("translator")),
@@ -248,7 +268,7 @@ class AppApi:
     def export_names(self, work: str = "") -> dict:
         def write():
             data = self._client.ask("/v1/glossary/export" + (f"?work_id={quote(work, safe='')}" if work else ""), timeout=30)
-            path = choose_file(NAMES_FILE)
+            path = choose_file(interface.section("app")["names"]["fileName"])
             if path:
                 path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
             return {"path": str(path or "")}
@@ -288,7 +308,8 @@ class AppApi:
         return self._call(lambda: self._client.ask("/v1/desktop/fonts", {"data": base64.b64encode(self._font).decode()}, timeout=60), "refused")
 
     def windows_fonts(self) -> list[str]:
-        return korean_fonts()
+        """Those that can write the translations."""
+        return fonts_for((self._last.get("reading") or {}).get("targetLanguage", "ko"))
 
     def add_windows_font(self, name: str) -> dict:
         return self._call(lambda: self._client.ask("/v1/desktop/fonts", {"installed": name}), "refused")
@@ -514,7 +535,7 @@ class AppApi:
             address = self._client.ask(f"/v1/desktop/logins/{quote(service, safe='')}", {"otherAccount": bool(other_account)}, timeout=20).get("address")
             if address and not webbrowser.open(address):
                 self.cancel_sign_in(service)
-                raise OSError("브라우저를 열지 못했습니다.")
+                raise OSError(interface.section("app")["error"]["page_failed"])
         return self._call(work, "refused")
 
     def cancel_sign_in(self, service: str) -> dict:
@@ -533,8 +554,9 @@ class AppApi:
 
     def open_page(self, name: str) -> dict:
         def work():
-            if not webbrowser.open(PAGES[name]):
-                raise OSError(PAGES[name])
+            address = PAGES[name].replace("{language}", interface.locales()[interface.language()]["language"]["tag"])
+            if not webbrowser.open(address):
+                raise OSError(address)
         return self._call(work, "page_failed")
 
     # Settings

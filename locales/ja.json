@@ -1,0 +1,305 @@
+{
+  "language": {
+    "name": "日本語",
+    "tag": "ja",
+    "font": "'Yu Gothic UI','Meiryo','Noto Sans JP',sans-serif",
+    "head": "'Yu Mincho','Noto Serif JP','MS PMincho',serif",
+    "wizard": "Languages\\Japanese.isl"
+  },
+  "app": {
+    "native": {
+      "noWebView": "この画面を開くには Microsoft Edge WebView2 ランタイムが必要です。\n\nhttps://developer.microsoft.com/microsoft-edge/webview2/ からインストールして、もう一度起動してください。",
+      "windowFailed": "画面を開けませんでした。\n\n{detail}\n\n詳しくは logs フォルダーの window.log をご覧ください。"
+    },
+    "nav": { "label": "画面", "home": "ホーム", "names": "作品・名前", "fonts": "フォント", "read": "翻訳設定", "link": "Chrome 接続", "disk": "ストレージ", "set": "設定" },
+    "home": {
+      "preparing": "準備しています", "preparingText": "翻訳エンジンを起動しています。",
+      "on": "翻訳はオンです", "onText": "花を押すとオフになります。", "power": "翻訳", "turnOn": "翻訳をオンにする", "turnOff": "翻訳をオフにする", "working": "翻訳しています。",
+      "off": "翻訳はオフです", "offText": "花を押すとオンになります。オフの間はグラフィックカードを使いません。", "emptying": "メモリを解放しています。",
+      "turningOff": "進行中の翻訳を止めています。", "turningOn": "翻訳をオンにしています。", "freeing": "グラフィックカードからモデルを下ろしています。",
+      "failed": "翻訳エンジンが停止しました", "failedText": "何度か起動し直しましたが、すぐに終了しました。",
+      "port": "翻訳プログラムがすでに起動しています", "portText": "以前のバージョンの画面が開いていたら、閉じてからもう一度起動してください。",
+      "stopped": "翻訳エンジンは停止しています",
+      "noModel": "この PC には翻訳モデルがまだありません。", "getModel": "モデルを入手", "halted": "翻訳モデルのダウンロードが途中で止まっています。",
+      "newModel": "日本語をより速く自然に翻訳する新しいモデルがあります。", "newModelText": "約 {size} をダウンロードします。それまでは今のモデルで翻訳します。",
+      "books": "最近翻訳した作品", "noBooks": "翻訳したマンガから名前が見つかると、作品がここに表示されます。",
+      "candidates": "確認する名前 {n} 件"
+    },
+    "start": {
+      "go": "翻訳を始める", "onAndGo": "オンにして翻訳する", "busy": "翻訳中", "text": "Chrome で開いているマンガを翻訳します。",
+      "asked": "Chrome に伝えています。Chrome が休止していた場合、1 分ほどかかることがあります。", "started": "{site} で翻訳しています。", "working": "表示中のマンガを翻訳しています。",
+      "done": "{site} で表示していたページの翻訳が終わりました。", "goesOn": "ページをめくると続けて翻訳します。",
+      "free": "モデルを下ろす", "freeText": "翻訳はオンのまま、メモリだけをすぐに空けます。次の翻訳でモデルを読み込み直します。",
+      "noAnswer": "Chrome から応答がありません。Chrome が開いているか確認して、もう一度押してください。", "noChrome": "Chrome を接続すると、ここから翻訳を始められます。"
+    },
+    "setup": {
+      "title": "一度のインストールで準備完了", "intro": "翻訳に必要なプログラムとモデルを、このアプリのフォルダーにダウンロードします。ほかの Windows の設定は変更しません。",
+      "update": "新しいバージョンに必要なファイルがあります", "updateText": "ダウンロード済みのモデル、名前、設定はそのまま使えます。終わるまで翻訳は休止します。",
+      "download": "ダウンロード量", "about": "約 {size}", "space": "空き容量", "enough": "{size}（十分です）", "short": "{size}（{need} 必要です）",
+      "graphics": "グラフィックカード", "looking": "確認しています", "noGraphics": "NVIDIA や AMD のグラフィックカードがありません。CPU で文字を読み取ります。",
+      "start": "すべてインストール", "where": "途中でアプリを閉じたり接続が切れたりしても、続きからダウンロードします。",
+      "checking": "PC を確認しています", "downloading": "インストールしています", "finishing": "最後の確認をしています", "finishingText": "モデルを一度ずつ動かして確認します。数分かかることがあります。",
+      "paused": "一時停止しました", "failed": "インストールを完了できませんでした", "waiting": "インターネット接続を待っています。", "minutes": "残り約 {n} 分", "soon": "まもなく終わります", "progress": "インストールの進み具合",
+      "engine": "文字を読み取るエンジン", "engineText": "Python、PaddleOCR と必要なライブラリ", "models": "読み取りと背景のモデル", "modelsText": "原文を読み取り、消した部分を描き直します",
+      "translator": "ローカル AI 翻訳", "translatorText": "Ollama と翻訳モデル Hy-MT3 1.8B", "done": "完了",
+      "pc": "PC に合わせた構成", "suits": "この PC におすすめ", "needsNvidia": "NVIDIA が必要", "changeLater": "あとで「設定」から変更できます。", "change": "この構成に変更",
+      "changeText": "足りないファイルだけをダウンロードし、その間は翻訳を休止します。今使っているファイルは残るので、元に戻すときにダウンロードし直す必要はありません。名前と設定も変わりません。",
+      "modes": {
+        "large": "NVIDIA 6GB 以上", "largeText": "グラフィックカードで文字を読み取るため、速くて正確です。RTX 30 シリーズ以降。",
+        "small": "そのほかの PC", "smallText": "CPU で文字を読み取ります。AMD や内蔵グラフィックス、グラフィックカードなしでも使えます。"
+      },
+      "pause": "一時停止", "goOn": "続ける", "retry": "もう一度試す", "keeps": "ダウンロード済みのファイルはそのまま残ります。",
+      "errors": {
+        "disk": "空き容量があと {detail} 必要です。空きを作ってから、もう一度試してください。", "disk_full": "空き容量がありません。空きを作ってから、もう一度試してください。",
+        "driver": "NVIDIA ドライバーが古すぎます（{detail}）。528 以降に更新してから、もう一度試してください。",
+        "offline": "インターネットに接続できません。接続を確認して、もう一度試してください。", "gone": "ダウンロード元にファイルがありません: {detail}。新しいバージョンのアプリが必要です。",
+        "lost": "ファイルを最後まで読み取れませんでした: {detail}。ファイルがそのままあるか確認してください。", "damaged": "ダウンロードしたファイルが壊れています: {detail}。しばらくしてからもう一度試してください。", "check": "インストールしたエンジンが動きません。{detail}", "other": "{detail}"
+      }
+    },
+    "chrome": {
+      "seen": "Chrome が接続されています", "last": "最後の通信: {when}",
+      "unknown": "Chrome 拡張機能をまだ確認できていません。", "refused": "Chrome 拡張機能が接続されていません。",
+      "connect": "接続する", "reconnect": "接続し直す"
+    },
+    "names": {
+      "title": "作品・名前", "works": "作品", "import": "読み込む", "export": "書き出す", "undo": "元に戻す", "save": "保存", "close": "閉じる",
+      "noWorks": "まだ作品がありません。翻訳したマンガから名前が見つかると、作品が自動で作られます。",
+      "automatic": "読んでいる間に自動で作成", "workTitle": "作品名",
+      "rename": "名前を変更", "merge": "統合", "addresses": "アドレス", "remove": "作品を削除", "removeAll": "すべて削除",
+      "removeAllAsk": "{n} 作品をすべて削除しますか？", "removeAllText": "作品ごとに集めた名前と、修正した表記も一緒に削除されます。削除した直後なら元に戻せます。", "removedAll": "{n} 作品をすべて削除しました。",
+      "exportWhat": "何をファイルに保存しますか？", "exportOne": "この作品だけ", "exportAll": "すべての作品",
+      "addressesText": "これらのアドレスのページで、この作品の名前を使います。", "byTitle": "{host} の「{title}」というタイトルのページ", "disconnect": "解除",
+      "mergeWith": "どの作品と統合しますか？", "mergeText": "名前 {n} 件を移します。", "mergeAddresses": "両方の作品のアドレスも移ります。新しい話を読むと、統合した作品につながります。",
+      "clash": "の表記が異なります。どちらか選んでください。",
+      "sameWork": "同じ作品ですか？", "same": "同じ作品", "different": "別の作品",
+      "waiting": "確認待ち", "known": "登録済み", "dropped": "名前ではない", "search": "名前を検索",
+      "pick": "{name} を選択", "pickAll": "すべて選択", "picked": "{n} 件選択中", "register": "登録", "notName": "名前ではない",
+      "silent": "読みがわからない名前が {n} 件あるため、韓国語の表記は空欄です。", "guess": "表記の候補を出す", "guessing": "問い合わせ中… {n}/{all}",
+      "guessed": "候補を入れました。間違っていることもあるので、確認してから登録してください。",
+      "noReading": "読み不明", "spelling": "{language}での名前", "spellingOf": "{name} の{language}での名前",
+      "otherLanguage": "{language}に翻訳するときに使う名前です。ここで登録した名前だけを使い、ほかの言語の表記は変わりません。", "seen": "{n} 回登場",
+      "noneWaiting": "確認する名前はありません。読んでいる間に新しい名前が見つかると、ここに表示されます。", "none": "まだありません。",
+      "source": "原文の名前", "sourceExample": "原文（例: 灯里、Emma）", "spellingExample": "{language}（例: {example}）",
+      "add": "名前を追加",
+      "blank": "{language}での名前を入力してください。", "blankTitle": "作品名を入力してください。", "addBoth": "原文と{language}での名前を両方入力してください。",
+      "registered": "名前を {n} 件登録しました。Chrome に戻ると、表示中のページにも反映されます。", "taken": "名前を {n} 件外しました。", "saved": "「{name}」を保存しました。",
+      "removed": "「{title}」を削除しました。", "disconnected": "アドレスを解除しました。", "toldApart": "別の作品のままにします。次からは確認しません。",
+      "merged": "2 つの作品を統合しました。", "renamed": "作品名を変更しました。", "undone": "元に戻しました。", "exported": "ファイルに保存しました。",
+      "imported": "新しい作品として読み込みました。読んでいる作品で使うには「統合」を押してください。",
+      "fileName": "FloraTL 名前辞書.json"
+    },
+    "fonts": {
+      "title": "フォント", "fromWindows": "Windows のフォントを選ぶ", "fromFile": "フォントファイルを追加", "pickWindows": "この PC にインストールされているフォント",
+      "addWindows": "一覧に追加", "preview": "吹き出しのプレビュー", "sample": "今日こそ言うよ！", "sampleSmall": "どうせ\n笑われる…", "sampleSound": "ドキッ！",
+      "size": "文字の大きさ", "bold": "太字", "oneWeight": "このフォントは太さが 1 種類だけです。", "sizeText": "大きくしても吹き出しからはみ出しません。場所が足りないところは自動で小さくします。",
+      "usual": "標準のフォント", "usualText": "Windows の画面で使われているフォント", "recommended": "おすすめ", "file": "追加したファイル", "installed": "Windows にインストール済み",
+      "styles": { "do-hyeon": "角ばった見出し文字", "jua": "丸みのある文字", "gaegu": "太さが 2 種類の手書き文字", "gowun-dodum": "細めのゴシック体", "black-han-sans": "とても太い文字", "nanum-pen-script": "ペンで書いた文字", "noto-sans-kr": "すっきりしたゴシック体" },
+      "someMissing": "めずらしいハングルは標準のフォントで表示", "noKorean": "ハングルがないため、韓国語は標準のフォントで表示", "used": "使用中", "use": "使う", "get": "ダウンロード",
+      "getting": "ダウンロード中…", "remove": "削除",
+      "licences": "おすすめのフォントはすべて SIL Open Font License 1.1 で公開されており、個人でも業務でも無料で使えます。元のファイルをライセンス文書と一緒にダウンロードし、このアプリのフォルダーにだけ保存します。",
+      "ownFiles": "自分で追加したフォントは、使ってよいかどうかを提供元で確認してください。", "changed": "フォントを変更しました。Chrome に戻ると、表示中のページも変わります。",
+      "got": "{name} をダウンロードしました。", "added": "{name} を一覧に追加しました。", "removed": "{name} を削除しました。",
+      "tooLarge": "フォントファイルが大きすぎます。30MB まで追加できます。", "refused": "Chrome で使えないフォントファイルです。別のファイルを選んでください。",
+      "otherLetters": "おすすめのフォントにはハングルとアルファベットだけが入っています。{language}は標準のフォントで表示します。"
+    },
+    "models": {
+      "hy-mt3:7b-iq3_s": { "name": "Hy-MT3 7B", "text": "1.8B より正確ですが、4 倍ほど時間がかかります。8GB 以上のグラフィックカードをおすすめします。" },
+      "hy-mt3:1.8b-q4_k_m": { "name": "Hy-MT3 1.8B", "text": "標準のモデルです。小さくて速く、ほとんどの PC に合います。" }
+    },
+    "own": {
+      "title": "ほかのモデルを追加", "text": "Hugging Face の翻訳モデルのアドレスを入力するか、この PC にあるファイルを選びます。使えるのは GGUF 形式だけです。追加したモデルは「翻訳設定」で選べます。",
+      "address": "モデルのアドレス", "example": "https://huggingface.co/作成者/モデル", "find": "探す", "finding": "探しています", "choose": "ファイルを選ぶ", "put": "追加",
+      "file": "ダウンロードするファイル", "fileText": "ファイルが大きいほど正確ですが、遅くなり、メモリも多く使います。",
+      "heavy": "グラフィックカードに対して大きなモデルなので、翻訳が遅くなることがあります。",
+      "licence": "ライセンス: {name}。", "noLicence": "ライセンスの表示がないモデルです。", "fromFile": "ファイルをアプリのフォルダーにコピーします。元のファイルはそのまま残ります。", "brought": "自分で追加したモデルです。",
+      "yours": "アプリが確認したモデルでも、おすすめするモデルでもありません。利用条件は自分で確認し、守ってください。", "page": "モデルのページを開く"
+    },
+    "read": {
+      "title": "翻訳設定", "intro": "変更は、Chrome で次に翻訳するときから反映されます。",
+      "notImported": "Chrome で使っていた設定をまだ引き継いでいません。Chrome の拡張機能ページで、この拡張機能の更新ボタンを一度押すと、1 分以内に引き継ぎます。",
+      "readingDirection": "読む方向", "readingDirectionText": "この順番でセリフをまとめます。",
+      "directions": { "ltr": "左上から（ウェブトゥーンなど）", "rtl": "右上から（日本のマンガ）" },
+      "sourceLanguage": "マンガの言語", "targetLanguage": "翻訳先の言語", "targetLanguageText": "名前の表記は言語ごとに分けて保存します。「作品・名前」には、ここで選んだ言語の表記が表示されます。",
+      "languages": { "auto": "自動で判別", "en": "英語", "ko": "韓国語", "ja": "日本語", "zh": "中国語（簡体字）", "zh-TW": "中国語（繁体字）" },
+      "localModel": "標準のモデル", "localModelText": "モデルを個別に選んでいない言語に使います。", "localLanguages": { "ja": "日本語", "en": "英語", "zh": "中国語" },
+      "advised": "{name}（おすすめ）", "sameModel": "標準と同じ", "notHere": "未ダウンロード", "instead": "選んだモデルがないため、{name} で翻訳します。",
+      "localNote": "マンガの言語に合わせてモデルを選びます。自動で判別する場合は、読み取った文字から決めます。", "manageModels": "モデルを管理",
+      "here": "この PC で翻訳", "cloud": "外部サービスで翻訳", "chatgptModel": "ChatGPT のモデル", "chatgptEffort": "ChatGPT の思考量", "antigravityModel": "Gemini のモデル", "antigravityEffort": "Gemini の思考量",
+      "model": "モデル", "olderModels": "以前のモデル", "askingModels": "このアカウントで使えるモデルを読み込んでいます", "effort": "思考量", "effortText": "多いほど長く考えて翻訳します。その分遅くなり、利用枠も多く使います。", "noEffort": "このモデルでは思考量を選べません。",
+      "ways": {
+        "ollama": "ローカル AI", "ollamaText": "ダウンロードしたモデルで翻訳します。無料で、セリフが PC の外に出ることはありません。",
+        "libretranslate": "軽い翻訳", "libretranslateText": "LibreTranslate。性能の低い PC 向けで、翻訳の質は下がります。",
+        "chatgpt": "ChatGPT プラン", "chatgptText": "ChatGPT のアカウントでログインします。プランの利用枠を使います。",
+        "antigravity": "Gemini プラン", "antigravityText": "この PC にインストールした Google の Antigravity CLI を使います。プランの利用枠を使います。"
+      },
+      "efforts": { "": "モデルの標準", "none": "考えない", "minimal": "最小", "low": "少なめ", "medium": "普通", "high": "多め", "xhigh": "とても多い", "max": "最大" },
+      "status": { "ready": "使えます", "not_installed": "未インストール", "not_running": "停止中", "missing_model": "モデルなし", "signed_out": "ログインが必要", "unauthorized": "許可が必要", "error": "確認が必要" },
+      "consent": "画像から読み取った文字を {to} に送ります。画像は送りません。", "improves": "Google は送られた文字を製品の改善に使うことがあり、人が内容を見ることもあります。Antigravity の設定でオフにできます。",
+      "shares": "プランの利用枠を、ほかの用途と共有します。自分の PC で、自分だけが使ってください。", "agree": "同意して使う",
+      "alsoSends": "インストールしたプログラムが、Windows のバージョンや作業フォルダーのパスなどの情報を一緒に送ることがあります。このパスには Windows のユーザー名が含まれます。",
+      "sendsTo": { "chatgpt": "OpenAI（ChatGPT）", "antigravity": "Google（Gemini）" },
+      "signIn": "ログイン", "signOut": "ログアウト", "signedOut": "ログアウトしました。",
+      "notRevoked": "この PC ではログアウトしましたが、OpenAI からの確認を受け取れませんでした。ChatGPT の設定で、このアプリの接続を解除してください。",
+      "inBrowser": "ブラウザーでログインを完了してください。", "inConsole": "ブラウザーでログインを完了してください。ブラウザーにコードが表示されたら、開いた黒い画面に貼り付けてください。",
+      "setup": "インストール方法を見る", "setupText": { "antigravity": "先に Antigravity CLI（agy）をインストールしてください。" },
+      "chatgptGo": "ChatGPT で続ける", "chatgptAsk": "ログインすると、このアプリで ChatGPT のプランを使って翻訳できます。", "chatgptAgain": "前回使ったアカウント: {account}",
+      "otherAccount": "別のアカウントを使う", "chatgptNoPlan": "このアプリが ChatGPT のプランを使うことを許可していないため、翻訳できません。もう一度ログインして許可してください。",
+      "welcome": "ChatGPT のプランを使っています", "welcomeText": "このアプリは ChatGPT のプランで翻訳します。使用量は ChatGPT の設定で管理できます。", "gotIt": "OK",
+      "usesPlan": "ChatGPT のプランを使用中", "usage": "使用量を管理",
+      "problems": {
+        "denied": "ログインを取り消したか、許可しませんでした。", "timeout": "ログインに 5 分以上かかったため中止しました。もう一度試してください。",
+        "refused": "OpenAI がログインを受け付けませんでした。しばらくしてからもう一度試してください。", "incomplete": "ログインが完了しませんでした。もう一度試してください。",
+        "not_verified": "ログイン情報を確認できなかったため、使いませんでした。PC の時計が合っているか確認してください。", "unreachable": "OpenAI に接続できませんでした。インターネット接続を確認してください。",
+        "other_account": "前回とは別のアカウントです。このアカウントを使うには「別のアカウントを使う」を押してください。", "not_saved": "ログイン情報をこの PC に保存できませんでした。"
+      },
+      "more": "翻訳のしかた",
+      "backgroundText": "吹き出しの外の文字", "backgroundTextText": "効果音、看板、絵の上のセリフです。翻訳しない文字は原文のまま残り、その分速くなることがあります。",
+      "backgrounds": { "large": "大きい文字だけ（おすすめ）", "all": "すべて翻訳", "none": "翻訳しない" },
+      "restoreBackground": "背景の復元", "restoreBackgroundText": "文字を消した部分の絵を AI が描き足します。オフにすると周りの色で埋めるので速くなりますが、跡が見えることがあります。",
+      "continueOnPageTurn": "続けて翻訳", "continueOnPageTurnText": "一度翻訳したタブでは、ページをめくったりスクロールしたりすると、新しいページも翻訳します。",
+      "freshForgetsNames": "最初から翻訳するときに覚えた名前を使わない", "freshForgetsNamesText": "保存した翻訳を使わずに翻訳し直すとき、確認していない名前を使いません。",
+      "fallbackEnabled": "うまくいかないときは別の方法で翻訳", "fallbackEnabledText": "選んだ方法が使えないとき、この PC の別の方法で翻訳します。",
+      "mangaMode": "マンガ向けの読み取り", "mangaModeText": "縦書き、小さい文字、吹き出しに合わせて読み取ります。マンガ以外の画像がうまく読めないときだけオフにしてください。",
+      "minConfidence": "文字とみなす基準", "minConfidenceText": "下げると薄い文字も翻訳し、上げると読み間違いが減ります。",
+      "sites": "開くとすぐに翻訳するサイト", "dropSite": "外す", "noSites": "まだありません", "noSitesText": "Chrome で拡張機能のボタンを押すと、表示中のサイトを追加できます。"
+    },
+    "link": {
+      "title": "Chrome に拡張機能を追加します", "intro": "Chrome はアプリが代わりに拡張機能を入れることを許可していないため、一度だけ自分で追加する必要があります。",
+      "step1": "デベロッパー モードをオンにします", "step1Text": "開いたページの右上にあります。",
+      "step2": "「パッケージ化されていない拡張機能を読み込む」を押します", "step2Text": "オンにすると左上にボタンが現れます。",
+      "step3": "アドレスを貼り付けてフォルダーを選びます", "step3Text": "「Chrome を開く」を押すと、フォルダーのアドレスがコピーされます。",
+      "picDev": "デベロッパー モード", "picExtensions": "拡張機能", "picLoad": "パッケージ化されていない…", "picSelect": "フォルダーの選択",
+      "openChrome": "Chrome を開く", "copyPath": "フォルダーのアドレスをコピー", "openFolder": "フォルダーを開く",
+      "waiting": "拡張機能を待っています。フォルダーを選ぶと自動で接続し、この画面が切り替わります。",
+      "trouble": "接続し直す", "troubleText": "まず新しい接続を作ってください。1 分以内に自動でつながります。それでもだめなときは、Chrome の拡張機能ページでこの拡張機能を削除し、上の順番でもう一度追加してください。", "makeCode": "接続を作り直す",
+      "done": "Chrome が接続されました", "doneText": "Chrome でマンガを開き、アプリのホームで「翻訳を始める」を押してください。次からは自動で接続します。", "home": "ホームへ"
+    },
+    "disk": {
+      "title": "ストレージ", "measuring": "サイズを調べています。", "total": "アプリが {size} を使っています。",
+      "engine": "翻訳エンジン", "engineText": "文字を読み取るプログラムとライブラリ",
+      "models": "読み取りと背景のモデル", "modelsText": "原文を読み取り、消した部分を描き直します",
+      "fonts": "フォント", "fontsText": "「フォント」の画面で削除できます",
+      "ollama": "ローカル AI", "ollamaText": "下の翻訳モデルを動かすプログラム Ollama", "ollamaGet": "この PC におすすめのモデルを含めて約 {size} をダウンロードします",
+      "getModel": "約 {size} をダウンロードします。", "usedFor": "使用中: {languages}",
+      "sureModel": "{size} を削除します。もう一度使うにはダウンロードし直す必要があります。", "sureUsed": "このモデルを使っていた言語は {name} で翻訳します。", "sureLast": "削除すると、この PC に翻訳モデルがなくなります。",
+      "libretranslate": "軽い翻訳", "libretranslateText": "性能の低い PC 向けの LibreTranslate", "libretranslateGet": "約 1GB をダウンロードします",
+      "unused": "別の構成のファイル", "unusedText": "「設定」で構成を戻すと、ダウンロードし直さずに使えます",
+      "downloads": "インストール時に残ったファイル", "downloadsText": "削除しても翻訳に影響はありません",
+      "translations": "保存した翻訳", "translationsText": "削除すると、前に読んだページも最初から翻訳します",
+      "install": "ダウンロード", "remove": "削除", "cancel": "キャンセル", "small": "1MB 未満", "version": "バージョン {version}",
+      "sureOllama": "プログラムとダウンロードした翻訳モデルをすべて削除します（{size}）。もう一度使うにはダウンロードし直す必要があります。モデル: {models}",
+      "sureUnused": "{size} を削除します。別の構成に変えるときは、もう一度ダウンロードする必要があります。今の構成には影響しません。",
+      "sure": "{size} を削除します。元に戻せません。",
+      "removed": "削除しました。", "starting": "ダウンロードを準備しています。", "keepOpen": "ダウンロード中は画面を閉じないでください。"
+    },
+    "set": {
+      "title": "設定", "idle": "使わないときにメモリを空ける", "idleText": "最後の翻訳からこの時間が過ぎるとモデルを下ろします。次の 1 ページ目は、読み込み直すため時間がかかります。すぐに空けたいときは、ホームの「モデルを下ろす」を押してください。長くするとその間 GPU メモリを使うので、ゲームをするときは翻訳をオフにしてください。翻訳方法を変えたときは、使わなくなったモデルをすぐに下ろします。文字の読み取りと消去は、いつもこの PC で行います。",
+      "idleTimes": { "90": "90 秒後", "300": "5 分後（おすすめ）", "900": "15 分後", "0": "空けない" },
+      "update": "読み取りモデルの自動更新", "updateText": "新しいバージョンがあれば、次の翻訳のときにダウンロードします。",
+      "chrome": "Chrome", "logs": "ログ", "logsText": "エラーの原因を調べるためのファイルです。", "openFolder": "フォルダーを開く",
+      "restart": "翻訳エンジンを再起動", "restartText": "翻訳が止まって動かないときに使います。", "restartButton": "再起動", "version": "バージョン",
+      "on": "オン", "off": "オフ",
+      "language": "表示言語", "languageText": "アプリ、Chrome 拡張機能、お知らせの言語です。翻訳先の言語は「翻訳設定」で選びます。Chrome には 1 分以内に反映されます。",
+      "follow": "翻訳先の言語も一緒に変更",
+      "followText": "上の言語を変えたとき、マンガの翻訳先も同じ言語にするかどうかを決めます。",
+      "followChoices": {"ask": "毎回確認する", "always": "常に一緒に変更", "never": "変更しない"},
+      "followAsk": "翻訳先の言語も{name}に変更しますか？",
+      "followNow": "今はマンガを{name}に翻訳しています。",
+      "followKeep": "今後もこの選択を使う",
+      "followKeepText": "次回から確認しません。「設定」で変更できます。",
+      "followed": "これからはマンガを{name}に翻訳します。",
+      "yes": "はい",
+      "no": "いいえ"
+    },
+    "done": { "copyPath": "フォルダーのアドレスをコピーしました。", "openChrome": "Chrome を開き、フォルダーのアドレスをコピーしました。", "newCode": "新しい接続を作りました。1 分以内に自動でつながります。", "restart": "翻訳エンジンを再起動します。", "freed": "モデルを下ろしてメモリを空けました。次の翻訳で読み込み直します。", "installed": "インストールが完了しました。" },
+    "error": {
+      "switch_failed": "翻訳のオン・オフを切り替えられませんでした。しばらくしてからもう一度試してください。",
+      "free_failed": "モデルを下ろせませんでした。翻訳中のときは、終わってからもう一度試してください。",
+      "restart_failed": "翻訳エンジンを再起動できませんでした。",
+      "chrome_missing": "Chrome が見つかりませんでした。Chrome のアドレスバーに chrome://extensions と入力してください。",
+      "folder_failed": "フォルダーを開けませんでした。", "copy_failed": "コピーできませんでした。", "code_failed": "新しい接続を作れませんでした。",
+      "model_address": "Hugging Face のモデルのアドレスではありません。https://huggingface.co/ で始まります。",
+      "model_missing": "モデルが見つかりませんでした。アドレスを確認してください。ログインしないと見られないモデルは、ブラウザーでファイルをダウンロードし、「ファイルを選ぶ」で追加してください。",
+      "model_gated": "ログインまたは作成者の許可が必要なモデルです。ブラウザーでファイルをダウンロードし、「ファイルを選ぶ」で追加してください。",
+      "model_no_gguf": "このアドレスには使える GGUF ファイルがありません。名前に GGUF が入ったアドレスを探してください。",
+      "model_not_gguf": "GGUF ファイルではないか、壊れています。", "model_not_text": "文章を書くモデルではないため、翻訳には使えません。",
+      "model_unreachable": "Hugging Face に接続できませんでした。インターネット接続を確認してください。", "model_failed": "モデルを確認できませんでした。{detail}",
+      "save_failed": "設定を保存できませんでした。", "install_busy": "別のインストールが進行中です。終わってからもう一度押してください。",
+      "remove_failed": "削除できませんでした。翻訳中のときは、終わってからもう一度試してください。", "install_failed": "インストールできませんでした。{detail}",
+      "page_failed": "ブラウザーを開けませんでした。", "font_failed": "フォントを読み取れませんでした。", "file_failed": "名前辞書のファイルではないか、書き込めない場所です。"
+    },
+    "when": { "today": "今日 {time}" }
+  },
+  "extension": {
+    "about": { "name": "FloraTL - マンガ画像翻訳", "description": "ウェブページの画像の中の文字をローカルサーバーで翻訳し、その場所に重ねて表示します。" },
+    "popup": {
+      "on": "翻訳はオンです", "off": "翻訳はオフです", "onText": "オフにすると進行中の翻訳を止め、モデルをすべて下ろします。", "offText": "もう一度オンにするまでモデルを読み込みません。自動翻訳も休止します。",
+      "images": "表示中の画像を翻訳", "direction": "読む方向", "ltr": "左上から（ウェブトゥーンなど）", "rtl": "右上から（日本のマンガ）", "site": "このサイトは開くといつも自動で翻訳",
+      "fresh": "最初から翻訳し直す", "select": "選択した範囲を翻訳", "onlyImages": "画像の中の文字だけを翻訳します。ページの普通の文字は変わりません。", "toggle": "原文 / 翻訳の切り替え", "cancel": "キャンセル",
+      "checking": "サーバーを確認しています…", "way": "翻訳方法: {name}", "inApp": "翻訳方法や言語などの設定は、アプリで変更します。", "openSettings": "アプリで設定を開く", "connection": "接続を確認",
+      "saved": "保存しました。", "turningOn": "翻訳をオンにしています…", "turningOff": "翻訳を止めてモデルを下ろしています…", "ready": "準備完了", "isOff": "翻訳はオフです。", "starting": "開始しています…", "done": "完了しました。"
+    },
+    "options": {
+      "title": "FloraTL の設定", "heading": "アプリとの接続", "connecting": "アプリに接続しています…", "inApp": "翻訳方法、言語、自動翻訳などの設定と作品・名前は、アプリで変更します。", "advanced": "詳細: アプリなしでサーバーだけを動かす場合", "address": "サーバーのアドレス", "code": "接続コード", "save": "保存して接続を確認",
+      "connected": "アプリに接続されています。Chrome でマンガを開き、アプリの「翻訳を始める」を押してください。", "saved": "保存し、サーバーに接続しました。", "opened": "アプリの画面を開きました。"
+    },
+    "names": {
+      "title": "名前の候補", "count": "名前の候補 {n} 件", "hint": "表記を選んで登録すると、この作品ではその表記を使い続けます。", "none": "翻訳中に見つかった名前がここに表示されます。", "more": "あと {n} 件を表示", "manage": "アプリで名前を管理",
+      "undo": "元に戻す", "undone": "{name} を候補に戻しました。", "seen": "{n} 回登場", "type": "自分で入力", "typeFor": "{name} の{language}表記を入力", "register": "登録", "registered": "{name} → {target} を登録しました。",
+      "notName": "名前ではない", "dropped": "{name} を候補から外しました。", "source": "原文の名前（例: 松葉）", "target": "{language}での名前", "targetExample": "{language}での名前（例: {example}）", "add": "追加", "addMissing": "一覧にない名前を追加", "both": "原文と{language}での名前を両方入力してください。",
+      "ask": "読みがわからない名前の表記候補を出す", "asking": "翻訳モデルに問い合わせています…", "check": "候補は間違っていることもあるので、確認してから登録してください。"
+    },
+    "page": {
+      "read": "翻訳を大きく読む", "large": "大きく読む", "closeLarge": "大きな文字を閉じる", "largeText": "元の場所はそのままに、翻訳を大きく表示します。", "translation": "翻訳を表示", "original": "原文を表示", "tip": "翻訳: {text}",
+      "noImages": "画面に翻訳できる画像がありません。画像が見えるところまでスクロールして、もう一度試してください。", "noComic": "開いているマンガが見つかりません。マンガを開くと翻訳します。ほかの画像は範囲を選択して翻訳してください。", "noLetters": "画像から文字が見つかりませんでした。画像の範囲を選択して、もう一度試してください。"
+    },
+    "error": {
+      "openPage": "翻訳するウェブページを開いてください。", "reload": "ページを再読み込みしてから、もう一度開いてください。", "notConnected": "アプリに接続されていません。アプリの「Chrome 接続」の画面を確認してください。", "notRunning": "ローカルサーバーに接続できません。", "request": "リクエストに失敗しました（{status}）",
+      "lost": "ローカルサーバーとの接続が切れました。", "incomplete": "翻訳を最後まで受け取れませんでした。", "failed": "翻訳できませんでした。", "openComic": "Chrome で翻訳するマンガを開いてから、もう一度押してください。", "noTab": "翻訳するタブが見つかりません。",
+      "notHere": "このページでは拡張機能を使えません。普通のウェブサイト（https:// または http://）を開いてから、もう一度試してください。", "otherTab": "ほかのタブは取り込みません。翻訳するタブを前面に出してから、もう一度試してください。",
+      "canvas": "マンガの元の画像を読み取れませんでした。ページを再読み込みして、もう一度試してください。", "offScreen": "取り込む範囲が画面の外にあります。", "capture": "画像を取り込めませんでした。"
+    }
+  },
+  "messages": {
+    "translationOff": "翻訳はオフです。拡張機能またはアプリでオンにしてください。",
+    "api": {
+      "noWindow": "アプリの画面を開けません。FloraTL を起動してください。", "isOff": "翻訳はオフです。", "modelSilent": "翻訳モデルが応答しません。", "imageTooLarge": "画像ファイルが大きすぎます。", "tooManyPixels": "画像の解像度が高すぎます。",
+      "needsConsent": "{service} に文字を送るには同意が必要です。アプリの「翻訳設定」で翻訳方法を選び直してください。", "cancelled": "翻訳をキャンセルしました。", "failed": "画像の翻訳中にエラーが起きました。", "turnedOn": "翻訳をオンにしました。モデルは翻訳するときに読み込みます。", "turnedOff": "翻訳をオフにしました。もう一度オンにするまでモデルを読み込みません。",
+      "wrongCode": "接続コードが正しくありません。", "readerFailed": "読み取りモデルを読み込めませんでした: {model}", "readersBusy": "すべての読み取りモデルが使用中のため、新しいモデルを読み込めません。"
+    },
+    "local": {
+      "notRunning": "{service} が起動していません。", "timeout": "{service} の応答に時間がかかりすぎました。", "failed": "{service} へのリクエストに失敗しました。", "broken": "{service} の応答が途中で切れました。", "noModel": "Ollama にモデルがありません: {model}", "memory": "Ollama を動かすメモリが足りません。",
+      "libreLanguage": "LibreTranslate に、この言語の組み合わせのモデルがありません。", "unsupported": "このモデルは翻訳の依頼に正しく答えないため使えません。アプリの「翻訳設定」で別のモデルを選んでください。"
+    },
+    "cli": {
+      "notInstalled": "{service} がインストールされていません。", "notStarted": "{service} を起動できませんでした。", "timeout": "{service} の応答に時間がかかりすぎました。", "outdated": "インストールされている {service} が古くなっています。更新してから、もう一度試してください。",
+      "limit": "{service} のプランの上限に達しました。上限が戻るのを待つか、別の翻訳方法を選んでください。", "signIn": "{service} へのログインが必要です。アプリの「翻訳設定」で「ログイン」を押してください。",
+      "wrongModel": "選んだ {service} のモデルは使えません。アプリの「翻訳設定」で別のモデルを選んでください。", "noAnswer": "{service} から翻訳を受け取れませんでした。", "noModelList": "{service} からモデルの一覧を受け取れませんでした。",
+      "geminiModels": "Gemini のモデル一覧を読み取れませんでした。Antigravity CLI にログインしているか確認し、更新してみてください。"
+    },
+    "chatgpt": {
+      "seeApp": "ログインの結果はアプリで確認してください。このタブは閉じてかまいません。", "onlySignIn": "このアドレスはログインのときだけ使います。", "signIn": "ChatGPT へのログインが必要です。アプリの「翻訳設定」でログインしてください。", "allowPlan": "ChatGPT のプランの利用が許可されていません。アプリの「翻訳設定」で許可してください。",
+      "signedOut": "ChatGPT からログアウトしました。", "ended": "ChatGPT のログインが切れました。アプリの「翻訳設定」でもう一度ログインしてください。", "notRenewed": "ChatGPT のログインを更新できませんでした。", "unreachable": "OpenAI に接続できません。",
+      "limit": "ChatGPT の利用上限に達しました。アプリの「翻訳設定」で「使用量を管理」を確認してください。", "notEligible": "この ChatGPT のアカウントまたはプランは、このアプリでは使えません。", "notVerified": "ChatGPT のログインを確認できませんでした。アプリの「翻訳設定」でもう一度ログインしてください。",
+      "refused": "OpenAI がこのリクエストを許可しませんでした。地域やアカウントの制限かもしれません。", "wrongEffort": "選んだ ChatGPT のモデルでは、この思考量を使えません。アプリの「翻訳設定」で別のものを選んでください。", "busy": "今は ChatGPT を使えません。しばらくしてからもう一度試してください。", "broken": "ChatGPT の応答が途中で切れたか、OpenAI に接続できません。"
+    },
+    "font": {
+      "offline": "フォントをダウンロードできませんでした。インターネット接続を確認して、もう一度試してください。", "changed": "ダウンロードしたフォントが確認済みのものと異なるため、追加しませんでした。", "tooLarge": "フォントファイルが大きすぎます。30MB まで追加できます。", "damaged": "フォントとして読み取れません。TTF または OTF ファイルを選んでください。",
+      "installedOnly": "提供元が、Windows にインストールして使うことだけを許可しているフォントです。インストールしてから「Windows のフォントを選ぶ」で選んでください。"
+    },
+    "names": {
+      "needsBoth": "登録する名前には、原文と表記の両方が必要です。", "oneLine": "名前に改行や制御文字は使えません。", "noWork": "作品が見つかりません。", "needsAddress": "作品またはページのアドレスが必要です。", "addressTaken": "このアドレスは別の作品に使われています。先にそちらで解除してください。",
+      "pageTaken": "このページは別の作品につながっています。", "nothingToUndo": "元に戻すものがありません。", "sameWork": "同じ作品どうしは統合できません。", "wrongFile": "対応していない名前辞書のファイルです。"
+    },
+    "install": {
+      "step": "インストール {percent}% · {text}", "line": "インストール {percent}% · {text}", "stepDone": "インストール {percent}% · {text}: 完了", "models": "インストール {percent}% · {service} のモデルをダウンロードして準備しています", "uv": "Python のインストールツール", "python": "このアプリ専用の Python 3.12", "libre": "LibreTranslate の構成ファイル",
+      "ended": "{service} が起動中に終了しました。", "startTimeout": "{service} の起動に時間がかかりすぎました。", "timeout": "インストールに時間がかかりすぎました。ログ: {path}", "failed": "インストールのコマンドが失敗しました。詳細: {path}", "modelFailed": "翻訳モデルを準備できませんでした: {detail}",
+      "otherModel": "登録されたモデルがダウンロードしたファイルと異なるため、使いません。", "busy": "別のローカルエンジンをインストールしています。"
+    }
+  },
+  "setup": {
+    "shortcut": "デスクトップにショートカットを作成する", "open": "今すぐ開く",
+    "removeModels": "ダウンロードした翻訳エンジンとモデル（約 9GB）も削除しますか？\n残しておくと、もう一度インストールするときにダウンロードする必要がありません。",
+    "removeData": "名前辞書、保存した翻訳、設定も削除しますか？\n削除すると元に戻せません。"
+  }
+}

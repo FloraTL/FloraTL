@@ -10,9 +10,9 @@ import httpx
 
 from app.core.errors import ProviderError
 from app.core.kana import spellings
+from app.core.languages import LANGUAGES
 from app.core.local_model import is_hy_mt, is_hy_mt3
-from app.models.schemas import LanguageInfo, ProviderStatus, TranslationItem, TranslationResult
-from app.translators.base import LANGUAGES
+from app.models.schemas import ProviderStatus, TranslationItem, TranslationResult
 from app.translators.segments import (
     SEGMENT_MARKER, is_untranslated, is_usable, marked, normalized, parse_segments, report_finished,
 )
@@ -36,30 +36,15 @@ SYSTEM_PROMPT = """당신은 전문 번역가다. 입력 문장을 대상 언어
 HTML 태그, 변수, URL 및 자리표시자를 변경하지 마라. 같은 용어는 문맥상 일관되게 번역하라.
 고유명사와 제품명은 필요하지 않으면 번역하지 마라. 반드시 지정된 JSON 형식으로만 응답하라."""
 
-TRANSLATEGEMMA_LANGUAGES = {
-    "ko": ("Korean", "ko"),
-    "en": ("English", "en"),
-    "ja": ("Japanese", "ja"),
-    "zh": ("Chinese", "zh-Hans"),
-    "zh-TW": ("Chinese", "zh-Hant"),
-    "es": ("Spanish", "es"),
-    "fr": ("French", "fr"),
-    "de": ("German", "de"),
-    "pt": ("Portuguese", "pt"),
-    "it": ("Italian", "it"),
-    "ru": ("Russian", "ru"),
-    "ar": ("Arabic", "ar"),
-    "th": ("Thai", "th"),
-    "vi": ("Vietnamese", "vi"),
-    "hi": ("Hindi", "hi"),
-}
+TRANSLATEGEMMA_LANGUAGES = {code: (language.english, code) for code, language in LANGUAGES.items()} | {
+    "zh": ("Chinese", "zh-Hans"), "zh-TW": ("Chinese", "zh-Hant")}
 
 logger = logging.getLogger(__name__)
 
 
 class OllamaProvider:
     provider_id = "ollama"
-    display_name = "로컬 AI 번역"
+    display_name = "Local AI"
     streams_text = True
     # GPU memory in MiB when it follows from the file, as for a model that the user brought.
     mib: int | None = None
@@ -140,20 +125,20 @@ class OllamaProvider:
         try:
             models = await self._tags()
             if not any(self._is_configured_model(model) for model in models):
-                return ProviderStatus(provider_id=self.provider_id, display_name=self.display_name, status="missing_model", message=f"모델 필요: {self.model_name}", model=self.model_name)
+                return ProviderStatus(provider_id=self.provider_id, display_name=self.display_name, status="missing_model", message="The model is missing", model=self.model_name)
             running = await self.running_models()
             loaded = next((model for model in running if self._is_configured_model(model)), None)
-            message = "사용 가능"
+            message = "Ready"
             if loaded:
                 size = int(loaded.get("size") or 0)
                 vram = int(loaded.get("size_vram") or 0)
                 if size:
-                    message = f"사용 가능 · GPU 적재 {min(100, round(vram * 100 / size))}%"
+                    message = f"Ready · {min(100, round(vram * 100 / size))}% on the GPU"
             return ProviderStatus(provider_id=self.provider_id, display_name=self.display_name, status="ready", message=message, model=self.model_name)
         except (httpx.ConnectError, httpx.ConnectTimeout):
-            return ProviderStatus(provider_id=self.provider_id, display_name=self.display_name, status="not_running", message="Ollama가 실행되지 않음", model=self.model_name)
+            return ProviderStatus(provider_id=self.provider_id, display_name=self.display_name, status="not_running", message="Not running", model=self.model_name)
         except Exception:
-            return ProviderStatus(provider_id=self.provider_id, display_name=self.display_name, status="unavailable", message="Ollama 연결 오류", model=self.model_name)
+            return ProviderStatus(provider_id=self.provider_id, display_name=self.display_name, status="unavailable", message="No connection", model=self.model_name)
 
     def _model_options(self, characters: int = 0) -> dict[str, int]:
         """Options that decide how the model is loaded.
@@ -186,20 +171,17 @@ class OllamaProvider:
                     },
                 )
             if response.status_code == 404:
-                raise ProviderError("missing_model", f"Ollama 모델이 없습니다: {self.model_name}", 422)
+                raise ProviderError("missing_model", "local.noModel", 422, model=self.model_name)
             response.raise_for_status()
             return True
         except ProviderError:
             raise
         except (httpx.ConnectError, httpx.ConnectTimeout) as exc:
-            raise ProviderError("not_running", "Ollama가 실행되지 않았습니다.") from exc
+            raise ProviderError("not_running", "local.notRunning", service="Ollama") from exc
         except httpx.TimeoutException as exc:
-            raise ProviderError("unavailable", "Ollama 모델 준비 시간이 초과되었습니다.", 504) from exc
+            raise ProviderError("unavailable", "local.timeout", 504, service="Ollama") from exc
         except httpx.HTTPError as exc:
-            raise ProviderError("unavailable", "Ollama 모델을 준비하지 못했습니다.") from exc
-
-    async def get_supported_languages(self) -> list[LanguageInfo]:
-        return LANGUAGES
+            raise ProviderError("unavailable", "local.failed", service="Ollama") from exc
 
     def _prompt(self, items: list[TranslationItem], source: str, target: str, correction: bool = False) -> str:
         data = [{"id": item.id, "text": item.text, "context": item.context} for item in items]
@@ -211,9 +193,9 @@ class OllamaProvider:
         async with self._client(self.timeout) as client:
             response = await client.post(f"{self.base_url}/api/chat", json=payload)
         if response.status_code == 404:
-            raise ProviderError("missing_model", f"Ollama 모델이 없습니다: {self.model_name}", 422)
+            raise ProviderError("missing_model", "local.noModel", 422, model=self.model_name)
         if response.status_code >= 500 and "memory" in response.text.lower():
-            raise ProviderError("out_of_memory", "Ollama 실행 메모리가 부족합니다.")
+            raise ProviderError("out_of_memory", "local.memory")
         response.raise_for_status()
         content = response.json().get("message", {}).get("content", "")
         return json.loads(content)
@@ -301,7 +283,8 @@ class OllamaProvider:
         markers = " Keep every [[#n]] marker unchanged and in the same order." if preserve_markers and not glossary else ""
         script = (
             " Write everything in Hangul and leave no Japanese characters."
-            if strict_target_script and target == "ko" else ""
+            if strict_target_script and target == "ko" else f" Write everything in {target_name} and leave no Japanese letters."
+            if strict_target_script else ""
         )
         return (
             f"{reference}Translate the following text into {target_name}. Note that you should only output "
@@ -399,11 +382,11 @@ class OllamaProvider:
                                 if REPEATS in str(body.get("error", "")):
                                     return content.strip(), False
                                 if body.get("error"):
-                                    raise ProviderError("unavailable", "Ollama 요청에 실패했습니다.")
+                                    raise ProviderError("unavailable", "local.failed", service="Ollama")
                                 content += str(body.get("message", {}).get("content", ""))
                                 on_progress(content)
                         if not body.get("done"):
-                            raise ProviderError("unavailable", "Ollama 응답이 중간에 끊겼습니다.")
+                            raise ProviderError("unavailable", "local.broken", service="Ollama")
                 eval_count = int(body.get("eval_count") or 0)
                 eval_duration = int(body.get("eval_duration") or 0)
                 self.last_metrics = {
@@ -420,14 +403,16 @@ class OllamaProvider:
             except ProviderError:
                 raise
             except (httpx.ConnectError, httpx.ConnectTimeout) as exc:
-                raise ProviderError("not_running", "Ollama가 실행되지 않았습니다.") from exc
+                raise ProviderError("not_running", "local.notRunning", service="Ollama") from exc
             except httpx.TimeoutException as exc:
-                raise ProviderError("unavailable", "Ollama 요청 시간이 초과되었습니다.", 504) from exc
+                raise ProviderError("unavailable", "local.timeout", 504, service="Ollama") from exc
             except (httpx.HTTPError, json.JSONDecodeError) as exc:
-                raise ProviderError("unavailable", "Ollama 요청에 실패했습니다.") from exc
+                raise ProviderError("unavailable", "local.failed", service="Ollama") from exc
 
         async def in_korean_only(item: TranslationItem) -> str:
             """The last attempt: the model cannot choose Japanese letters."""
+            if target_language != "ko":
+                return ""
             try:
                 content, complete = await request_translation(item.text, glossary=item.glossary, korean_only=True)
                 answer = json.loads(content) if complete else ""
@@ -463,8 +448,8 @@ class OllamaProvider:
                 translated_text=translated,
                 success=valid,
                 error=None if valid else (
-                    "한국어 번역문에 일본어·한자가 남았습니다."
-                    if script_violation else "번역 응답 누락·잘림 또는 원문 그대로 반환"
+                    "Letters of the original were left"
+                    if script_violation else "The answer is missing, cut off or the original"
                 ),
             )
 
@@ -542,9 +527,9 @@ class OllamaProvider:
 
     def _raise_for_chat_status(self, response: httpx.Response) -> None:
         if response.status_code == 404:
-            raise ProviderError("missing_model", f"Ollama 모델이 없습니다: {self.model_name}", 422)
+            raise ProviderError("missing_model", "local.noModel", 422, model=self.model_name)
         if response.status_code >= 500 and "memory" in response.text.lower():
-            raise ProviderError("out_of_memory", "Ollama 실행 메모리가 부족합니다.")
+            raise ProviderError("out_of_memory", "local.memory")
         response.raise_for_status()
 
     async def translate_batch(
@@ -565,14 +550,14 @@ class OllamaProvider:
                 except (json.JSONDecodeError, KeyError, TypeError):
                     body = None
             if not body:
-                raise ProviderError("invalid_response", "Ollama가 올바른 JSON을 반환하지 않았습니다.")
+                raise ProviderError("invalid_response", "local.failed", service="Ollama")
             by_id = {str(value.get("id")): str(value.get("text", "")) for value in body.get("translations", [])}
-            return [TranslationResult(id=item.id, source_text=item.text, translated_text=by_id.get(item.id, ""), success=item.id in by_id, error=None if item.id in by_id else "응답 누락") for item in items]
+            return [TranslationResult(id=item.id, source_text=item.text, translated_text=by_id.get(item.id, ""), success=item.id in by_id, error=None if item.id in by_id else "No answer") for item in items]
         except ProviderError:
             raise
         except (httpx.ConnectError, httpx.ConnectTimeout) as exc:
-            raise ProviderError("not_running", "Ollama가 실행되지 않았습니다.") from exc
+            raise ProviderError("not_running", "local.notRunning", service="Ollama") from exc
         except httpx.TimeoutException as exc:
-            raise ProviderError("unavailable", "Ollama 요청 시간이 초과되었습니다.", 504) from exc
+            raise ProviderError("unavailable", "local.timeout", 504, service="Ollama") from exc
         except httpx.HTTPError as exc:
-            raise ProviderError("unavailable", "Ollama 요청에 실패했습니다.") from exc
+            raise ProviderError("unavailable", "local.failed", service="Ollama") from exc

@@ -1,6 +1,6 @@
 "use strict";
 /** The works and the names in them. Everything typed stays here until it is saved. */
-const namesScreen = ({ T, api, main, esc, fill, button, goButton, report, toast, draw, target }) => {
+const namesScreen = ({ T, api, main, esc, fill, plain, languageName, example, button, goButton, report, toast, draw, target }) => {
   const TABS = { candidate: "waiting", confirmed: "known", rejected: "dropped" };
   const SEARCH_FROM = 10, ASK_AT_ONCE = 10;
   let works = null, id = "", names = [], tab = "candidate", panel = "", merging = null, query = "", asking = "", before = "", language = "ko";
@@ -13,7 +13,7 @@ const namesScreen = ({ T, api, main, esc, fill, button, goButton, report, toast,
   const spelling = name => drafts.get(name.source_text) ?? name.target_text;
   const found = name => [name.source_text, name.reading, spelling(name)].some(text => text.includes(query.trim()));
   /** Every language has spellings of its own; the ones for the pages being read are shown. */
-  const say = (text, values = {}) => fill(text, { language: T.read.languages[language], ...values });
+  const say = (text, values = {}) => fill(text, { language: languageName(language), ...values });
   // The model is only asked how a name is spelled in Korean.
   const unread = () => language !== "ko" ? [] : names.filter(name => name.status === "candidate" && !name.reading && !name.target_text && !name.suggestions.length);
   const ofWork = (act, text, part = "") => button(act, text, "", part, "quiet");
@@ -37,7 +37,7 @@ const namesScreen = ({ T, api, main, esc, fill, button, goButton, report, toast,
     before = last;
     chosen.clear(); panel = ""; merging = null;
     await load();
-    toast(done.replace(/\{(\w+)\}/g, (_, name) => values[name] ?? ""), T.names.undo);
+    toast(plain(done, values), T.names.undo);
   }
   const save = (entries, done, values) => change(async () => {
     const answer = await api.change_work(id, { entries, language });
@@ -106,7 +106,7 @@ const namesScreen = ({ T, api, main, esc, fill, button, goButton, report, toast,
         const source = esc(name.source_text), value = spelling(name);
         const options = tab === "candidate" ? name.options.filter(option => option !== value) : [];
         return `<div class="name" data-source="${source}" ${found(name) ? "" : "hidden"}><input type="checkbox" id="pick-${source}" ${chosen.has(name.source_text) ? "checked" : ""} aria-label="${fill(t.pick, { name: name.source_text })}">
-          <div lang="ja"><b>${source}</b><small>${name.reading ? esc(name.reading) : `<span lang="ko">${t.noReading}</span>`}</small></div>
+          <div lang="ja"><b>${source}</b><small>${name.reading ? esc(name.reading) : `<span lang="${T.language.tag}">${t.noReading}</span>`}</small></div>
           <div class="to"><input class="field" id="spell-${source}" maxlength="100" value="${esc(value)}" placeholder="${say(t.spelling)}" aria-label="${say(t.spellingOf, { name: name.source_text })}">
           ${options.length ? `<div class="options">${options.map((option, index) => `<button id="option-${index}-${source}" data-act="nameOption" data-part="${source}" data-value="${esc(option)}">${esc(option)}</button>`).join("")}</div>` : ""}</div>
           <small>${name.count ? fill(t.seen, { n: name.count }) : ""}</small>${name.sentence ? `<small class="sentence" lang="ja">${esc(name.sentence)}</small>` : ""}</div>`;
@@ -116,7 +116,7 @@ const namesScreen = ({ T, api, main, esc, fill, button, goButton, report, toast,
           <div class="row">${tab === "confirmed" ? "" : goButton("nameDecide", t.register, picked ? "" : "disabled", "confirmed")}${tab === "rejected" ? "" : button("nameDecide", t.notName, picked ? "" : "disabled", "rejected")}</div></div>${ask}${rows.map(line).join("")}`
           : `<p class="none">${tab === "candidate" ? t.noneWaiting : t.none}</p>`}
         <form class="add" data-form="add"><input class="field" id="add-source" maxlength="80" value="${esc(drafts.get("+source") ?? "")}" placeholder="${t.sourceExample}" aria-label="${t.source}">
-          <input class="field" id="add-target" maxlength="100" value="${esc(drafts.get("+target") ?? "")}" placeholder="${say(t.spellingExample, { example: t.examples[language] })}" aria-label="${say(t.spelling)}"><button class="btn">${t.add}</button></form></div>`;
+          <input class="field" id="add-target" maxlength="100" value="${esc(drafts.get("+target") ?? "")}" placeholder="${say(t.spellingExample, { example: example(language) })}" aria-label="${say(t.spelling)}"><button class="btn">${t.add}</button></form></div>`;
     },
 
     actions: {

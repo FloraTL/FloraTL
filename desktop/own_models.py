@@ -30,7 +30,7 @@ TEXT, LIST = 8, 9
 
 
 class OwnModelError(ValueError):
-    """``code`` has its text in ko.json."""
+    """``code`` has its text in locales."""
 
     def __init__(self, code: str):
         super().__init__(code)

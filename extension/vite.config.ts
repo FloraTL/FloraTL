@@ -3,10 +3,12 @@ import { copyFileSync, mkdirSync, readdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildSync } from "esbuild";
+import { define, writeChromeTexts } from "./texts.mjs";
 
 const root = dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig({
+  define,
   plugins: [{
     name: "copy-manifest",
     closeBundle() {
@@ -22,12 +24,15 @@ export default defineConfig({
         platform: "browser",
         target: "chrome120",
         minify: true,
+        define,
       });
+      writeChromeTexts(resolve(root, "dist"));
     }
   }],
   build: {
     outDir: "dist",
     emptyOutDir: true,
+    target: "chrome120",
     rollupOptions: {
       input: {
         popup: resolve(root, "popup.html"),

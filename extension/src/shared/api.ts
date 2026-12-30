@@ -1,6 +1,7 @@
 import { hasConsent } from "./providers";
 import { getSettings, saveSettings } from "./settings";
 import type { CaptureRect, Settings, WorkContext, Work, NameCandidates, NameEntry, ImageTranslationResponse, PartialTranslation, SharedAnswer, SharedSettings } from "./types";
+import { fill, texts } from "./texts";
 
 export class ApiError extends Error {
   constructor(public code: string, message: string, public status: number) { super(message); }
@@ -17,7 +18,7 @@ async function send(path: string, init: RequestInit = {}, refused = ""): Promise
   let code = refused ? "" : settings.pairingToken;
   if (!code) {
     code = await codeFromProgram();
-    if (!code || code === refused) throw new ApiError("not_connected", "앱과 연결되지 않았습니다. 앱의 'Chrome 연결' 화면을 확인하세요.", refused ? 401 : 0);
+    if (!code || code === refused) throw new ApiError("not_connected", texts().error.notConnected, refused ? 401 : 0);
     await saveSettings({ pairingToken: code });
   }
   const headers = new Headers(init.headers);
@@ -25,13 +26,13 @@ async function send(path: string, init: RequestInit = {}, refused = ""): Promise
   if (init.body && typeof init.body === "string") headers.set("Content-Type", "application/json");
   let response: Response;
   try { response = await fetch(`${settings.serverUrl}${path}`, { ...init, headers }); }
-  catch { throw new ApiError("not_running", "로컬 서버에 연결할 수 없습니다.", 0); }
+  catch { throw new ApiError("not_running", texts().error.notRunning, 0); }
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
     const detail = body.error ?? body.detail ?? {};
     // The program made a new code since. Its folder has it.
     if (detail.code === "invalid_pairing_token" && !refused) return send(path, init, code);
-    throw new ApiError(detail.code ?? "request_failed", detail.message ?? `요청 실패 (${response.status})`, response.status);
+    throw new ApiError(detail.code ?? "request_failed", detail.message ?? fill(texts().error.request, { status: response.status }), response.status);
   }
   return response;
 }
@@ -50,12 +51,12 @@ export async function readPage(
   for (;;) {
     let part: ReadableStreamReadResult<string>;
     try { part = await reader.read(); }
-    catch { throw new ApiError("not_running", "로컬 서버와의 연결이 끊겼습니다.", 0); }
-    if (part.done) throw new ApiError("incomplete", "번역 결과를 끝까지 받지 못했습니다.", 0);
+    catch { throw new ApiError("not_running", texts().error.lost, 0); }
+    if (part.done) throw new ApiError("incomplete", texts().error.incomplete, 0);
     text += part.value;
     for (let end; (end = text.indexOf("\n")) >= 0; text = text.slice(end + 1)) {
       const line = JSON.parse(text.slice(0, end));
-      if (line.error) throw new ApiError(line.error.code ?? "request_failed", line.error.message ?? "번역하지 못했습니다.", 0);
+      if (line.error) throw new ApiError(line.error.code ?? "request_failed", line.error.message ?? texts().error.failed, 0);
       if (line.result) return line.result;
       if (line.partial) onPartial(line.partial);
     }

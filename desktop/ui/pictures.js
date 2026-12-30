@@ -37,7 +37,7 @@ const steps = t => {
   const bar = `<rect width="200" height="24" fill="#e8eaed"/><text x="10" y="16">${t.picExtensions}</text>`;
   const ring = 'fill="none" stroke="#d3164a" stroke-width="3"';
   return [
-    `${bar}<text x="86" y="54">${t.picDev}</text><rect x="160" y="42" width="28" height="15" rx="8" fill="#0b57d0"/><circle cx="180" cy="49.500" r="5.500" fill="#fff"/><circle cx="174" cy="49.500" r="23" ${ring}/>`,
+    `${bar}<text x="145" y="54" text-anchor="end">${t.picDev}</text><rect x="160" y="42" width="28" height="15" rx="8" fill="#0b57d0"/><circle cx="180" cy="49.500" r="5.500" fill="#fff"/><circle cx="174" cy="49.500" r="23" ${ring}/>`,
     `${bar}<rect x="12" y="42" width="176" height="28" rx="14" fill="#fff" stroke="#0b57d0"/><text x="100" y="60" text-anchor="middle">${t.picLoad}</text><rect x="5" y="35" width="190" height="42" rx="20" ${ring}/>`,
     `<rect x="10" y="20" width="180" height="28" rx="4" fill="#fff" stroke="#888"/><text x="18" y="38">…\\extension</text><rect x="110" y="70" width="80" height="26" rx="4" fill="#0b57d0"/><text x="150" y="87" text-anchor="middle" style="fill:#fff">${t.picSelect}</text>`,
   ].map(inside => `<svg class="step" viewBox="0 0 200 110" aria-hidden="true">${inside}</svg>`);

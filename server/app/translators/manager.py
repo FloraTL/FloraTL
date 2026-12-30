@@ -148,11 +148,11 @@ class TranslatorManager:
                     if retry.success or names_missing(item, result.translated_text, target, confirmed_only=True):
                         result = retry
                     if names_missing(item, result.translated_text, target, confirmed_only=True):
-                        result = result.model_copy(update={'success': False, 'error': '지정된 인명 표기가 번역에 반영되지 않았습니다.'})
+                        result = result.model_copy(update={'success': False, 'error': 'A confirmed name is missing'})
                 if result.success and has_target_script_violation(result.source_text, target, result.translated_text):
                     result = result.model_copy(update={
                         "success": False,
-                        "error": "한국어 번역문에 일본어·한자가 남았습니다.",
+                        "error": "Letters of the original were left",
                     })
                 results[result.id] = result
                 if result.success:

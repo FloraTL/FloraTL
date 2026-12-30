@@ -3,23 +3,28 @@
 const $ = selector => document.querySelector(selector);
 const main = $("#main");
 const esc = value => String(value).replace(/[&<>"']/g, letter => `&#${letter.charCodeAt(0)};`);
-const fill = (text, values) => text.replace(/\{(\w+)\}/g, (_, name) => esc(values[name] ?? ""));
+/** The form of a text for the number `n`; most texts have only one. */
+const formOf = (text, { n }) => typeof text === "string" ? text : text[new Intl.PluralRules(T.language.tag).select(Number(n))] ?? text.other;
+const fill = (text, values) => formOf(text, values).replace(/\{(\w+)\}/g, (_, name) => esc(values[name] ?? ""));
+/** The same for what is shown as plain text. */
+const plain = (text, values) => formOf(text, values).replace(/\{(\w+)\}/g, (_, name) => values[name] ?? "");
+/** A language without a text here has the name that the browser knows. */
+const languageName = code => T.read.languages[code] ?? new Intl.DisplayNames(T.language.tag, { type: "language" }).of(code) ?? code;
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 const SCREENS = ["home", "names", "fonts", "read", "link", "disk", "set"], PARTS = ["engine", "models", "translator"], MODES = ["large", "small"];
 const WAYS = { here: ["ollama", "libretranslate"], cloud: ["chatgpt", "antigravity"] };
-const LANGUAGES = ["en", "ko", "ja", "zh", "zh-TW"];
 const COLORS = ["#ff8a4c", "#ffc063", "#f7a3b8"];
 
 let T, api, shown = "", screen = "home", state = null, works = [], storage = null, asking = "", switching = null, changing = "", busy = "", lastJobs = 0, providers = null, linked = false, freeing = false, offered = {}, names, fonts;
 // A model of the user's own choice: what was typed, what was found, and which file of it is chosen.
 let address = "", found = null, wanted = "", finding = false;
 
-const size = bytes => bytes >= 1024 ** 3 ? `${(bytes / 1024 ** 3).toFixed(1)}GB` : bytes >= 1024 ** 2 ? `${Math.round(bytes / 1024 ** 2)}MB` : bytes ? T.disk.small : "0MB";
+const size = bytes => bytes >= 1024 ** 3 ? `${new Intl.NumberFormat(T.language.tag, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(bytes / 1024 ** 3)}GB` : bytes >= 1024 ** 2 ? `${Math.round(bytes / 1024 ** 2)}MB` : bytes ? T.disk.small : "0MB";
 const when = seconds => {
   const date = new Date(seconds * 1000);
   return date.toDateString() === new Date().toDateString()
     ? fill(T.when.today, { time: `${date.getHours()}:${String(date.getMinutes()).padStart(2, "0")}` })
-    : fill(T.when.date, { month: date.getMonth() + 1, day: date.getDate() });
+    : new Intl.DateTimeFormat(T.language.tag, { month: "long", day: "numeric" }).format(date);
 };
 const button = (act, text, more = "", part = "", kind = "btn") => `<button class="${kind}" id="${act}${part && `-${part}`}" data-act="${act}" ${part && `data-part="${part}"`} ${more}>${text}</button>`;
 const goButton = (act, text, more = "", part = "") => button(act, text, more, part, "btn go");
@@ -153,6 +158,10 @@ function access(id, status, off) {
     <div class="row sp"><span>${t.usesPlan}<small>${esc(login.account)}</small></span><span class="row">${quiet("openPage", t.usage, "chatgpt_usage")}${quiet("signOut", t.signOut)}</span></div>`;
 }
 
+/** Always with the word that everybody finds, whatever language is shown. */
+const languageTitle = () => T.set.language === "Language" ? "Language" : `${T.set.language} · Language`;
+const languagePick = () => `<select class="pick" id="language" aria-label="${languageTitle()}">${T.interfaceLanguages.map(({ code, name }) => `<option value="${code}" ${code === T.language.code ? "selected" : ""}>${esc(name)}</option>`).join("")}</select>`;
+
 const VIEWS = {
   home() {
     const now = situation();
@@ -176,7 +185,7 @@ const VIEWS = {
     const problem = phase === "failed" ? `<div class="ask" role="alert"><b>${fill(t.errors[error.code] ?? t.errors.other, error)}</b></div>` : "";
     if (phase === "idle" && !unfinished) {
       const fact = (name, value) => `<div><small>${name}</small><h3>${value}</h3></div>`;
-      return `<div class="page setup"><h1>${done ? t.update : t.title}</h1><p>${done ? t.updateText : t.intro}</p>
+      return `<div class="page setup"><div class="row sp"><h1>${done ? t.update : t.title}</h1>${languagePick()}</div><p>${done ? t.updateText : t.intro}</p>
         <div class="box facts">${fact(t.download, fill(t.about, { size: size(total - done) }))}${fact(t.space, fill(free >= need ? t.enough : t.short, { size: size(free), need: size(need) }))}${fact(t.graphics, !gpuKnown ? t.looking : gpu ? esc(gpu) : t.noGraphics)}</div>
         <div class="box"><div><small>${t.pc}</small><h3>${t.modes[state.setup.mode]}</h3><small>${t.modes[`${state.setup.mode}Text`]} ${t.changeLater}</small></div></div>
         <div class="row">${goButton("installAll", t.start)}<small>${t.where}</small></div></div>`;
@@ -197,7 +206,7 @@ const VIEWS = {
     const t = T.read, now = state.reading, off = state.engine === "ready" && now ? "" : "disabled";
     if (!now) return `<div class="page"><h1>${t.title}</h1><p role="status">${T.home.preparingText}</p></div>`;
     const line = (title, text, end) => `<div class="row sp"><span><h3>${title}</h3>${text ? `<small>${text}</small>` : ""}</span>${end}</div>`;
-    const pick = (name, values, names) => `<select class="pick" id="read-${name}" ${off} aria-label="${t[name]}">${values.map(value => `<option value="${esc(value)}" ${value === now[name] ? "selected" : ""}>${esc(names[value])}</option>`).join("")}</select>`;
+    const pick = (name, values, names) => `<select class="pick" id="read-${name}" ${off} aria-label="${t[name]}">${values.map(value => `<option value="${esc(value)}" ${value === now[name] ? "selected" : ""}>${esc(names ? names[value] : value === "auto" ? t.languages.auto : languageName(value))}</option>`).join("")}</select>`;
     const flag = name => `<label class="row sp"><span><h3>${t[name]}</h3><small>${t[`${name}Text`]}</small></span><input type="checkbox" role="switch" class="sw" id="read-${name}" data-on="${T.set.on}" data-off="${T.set.off}" ${now[name] ? "checked" : ""} ${off} aria-label="${t[name]}"></label>`;
     const chosen = now.provider;
     const { chatgpt } = state.logins ?? {};
@@ -216,7 +225,7 @@ const VIEWS = {
     return `<div class="page"><h1>${t.title}</h1><p>${t.intro}</p>
       ${state.readingImported || state.chrome === "unknown" ? "" : `<div class="ask"><b>${t.notImported}</b><div class="row">${button("openChrome", T.link.openChrome)}</div></div>`}
       <div class="box">${line(t.readingDirection, t.readingDirectionText, pick("readingDirection", ["ltr", "rtl"], t.directions))}
-        ${line(t.sourceLanguage, "", pick("sourceLanguage", ["auto", ...LANGUAGES.filter(language => language !== "ko")], t.languages))}${line(t.targetLanguage, t.targetLanguageText, pick("targetLanguage", LANGUAGES, t.languages))}</div>
+        ${line(t.sourceLanguage, "", pick("sourceLanguage", ["auto", ...state.languages.sources]))}${line(t.targetLanguage, t.targetLanguageText, pick("targetLanguage", Object.keys(state.languages.targets)))}</div>
       <h2>${t.here}</h2><div class="box" role="radiogroup" aria-label="${t.here}">${WAYS.here.map(way).join("")}</div>
       <h2>${t.cloud}</h2><div class="box" role="radiogroup" aria-label="${t.cloud}">${WAYS.cloud.map(way).join("")}</div>
       <h2>${t.more}</h2><div class="box">${line(t.backgroundText, t.backgroundTextText, pick("backgroundText", ["large", "all", "none"], t.backgrounds))}
@@ -278,6 +287,7 @@ const VIEWS = {
     const line = (title, text, end) => `<div class="row sp"><span><h3>${title}</h3>${text ? `<small>${text}</small>` : ""}</span>${end}</div>`;
     const chrome = { refused: T.chrome.refused, unknown: T.chrome.unknown }[state.chrome] ?? `${T.chrome.seen}. ${fill(T.chrome.last, { when: when(state.chromeSeenAt) })}`;
     return `<div class="page"><h1>${t.title}</h1>
+      <div class="box">${line(languageTitle(), t.languageText, languagePick())}${line(t.follow, t.followText, `<select class="pick" id="translations" aria-label="${t.follow}">${Object.entries(t.followChoices).map(([choice, name]) => `<option value="${choice}" ${choice === state.translationsFollow ? "selected" : ""}>${name}</option>`).join("")}</select>`)}</div>
       <div class="box">${line(t.idle, t.idleText, `<select class="pick" id="idle" ${ready ? "" : "disabled"} aria-label="${t.idle}">${[90, 300, 900, 0].map(seconds => `<option value="${seconds}" ${seconds === idle ? "selected" : ""}>${t.idleTimes[seconds]}</option>`).join("")}</select>`)}${choice("update", t.update, t.updateText, state.autoUpdate)}</div>
       ${state.setup.own ? "" : modeBox(changing || state.setup.mode)}
       <div class="box">${line(t.chrome, chrome, button("link", T.chrome.reconnect))}${line(t.restart, t.restartText, button("restart", t.restartButton, state.engine === "starting" ? "disabled" : ""))}
@@ -351,9 +361,31 @@ async function askModels() {
   await refresh();
 }
 async function setReading(values) {
-  if (!report(await api.set_reading(values))) shown = ""; // Show the old value again.
+  const saved = report(await api.set_reading(values));
+  if (!saved) shown = ""; // Show the old value again.
   await refresh();
   void askModels();
+  return saved;
+}
+
+/** The language of the translations goes with that of the app, stays, or the user is asked. */
+async function translateInto(language) {
+  // The first installation starts with the language of the app anyway.
+  if (installing() || !state.reading || !state.languages?.targets[language] || state.reading.targetLanguage === language) return;
+  const follows = state.translationsFollow === "ask" ? await askToFollow(language) : state.translationsFollow === "always";
+  if (follows && await setReading({ targetLanguage: language })) toast(fill(T.set.followed, { name: languageName(language) }));
+}
+async function askToFollow(language) {
+  const t = T.set, box = $("#follow");
+  box.innerHTML = `<form method="dialog"><h2 id="follow-title">${fill(t.followAsk, { name: languageName(language) })}</h2><p>${fill(t.followNow, { name: languageName(state.reading.targetLanguage) })}</p>
+    <label class="row"><input type="checkbox" id="follow-keep"><span>${t.followKeep}<small>${t.followKeepText}</small></span></label>
+    <div class="row"><button class="btn go" value="always" autofocus>${t.yes}</button><button class="btn" value="never">${t.no}</button></div></form>`;
+  box.returnValue = ""; // Escape answers for this time only.
+  box.showModal();
+  await new Promise(closed => box.addEventListener("close", closed, { once: true }));
+  const answer = box.returnValue;
+  if (answer && $("#follow-keep").checked) report(await api.let_translations_follow(answer));
+  return answer === "always";
 }
 
 async function measure() { storage = await api.storage(); draw(); }
@@ -486,6 +518,10 @@ main.addEventListener("change", async event => {
     const efforts = effortsOf(service, value) ?? [""], effort = state.reading[`${service}Effort`];
     await setReading({ [`${service}Model`]: value, [`${service}Effort`]: efforts.includes(effort) ? effort : ["", "medium"].find(usual => efforts.includes(usual)) ?? efforts[0] });
   } else if (id.startsWith("read-")) await setReading({ [id.slice(5)]: type === "checkbox" ? checked : type === "range" ? Number(value) : value });
+  if (id === "language") {
+    if (report(await api.choose_language(value))) { await speak(); await translateInto(value); } else { shown = ""; draw(); }
+  }
+  if (id === "translations") { report(await api.let_translations_follow(value)); shown = ""; await refresh(); }
   if (id === "power") await turn(checked);
   if (id === "idle") { report(await api.set_idle_release(Number(value))); shown = ""; await refresh(); }
   if (id === "update") { report(await api.set_auto_update(checked)); shown = ""; await refresh(); }
@@ -532,14 +568,23 @@ async function follow() {
   setTimeout(follow, document.hidden ? 3000 : 1000);
 }
 document.addEventListener("visibilitychange", () => { if (!document.hidden && api) void refresh().catch(console.error); });
-async function begin() {
-  api = window.pywebview.api;
-  T = await (await fetch("ko.json")).json();
-  document.title = T.app;
-  names = namesScreen({ T, api, main, esc, fill, button, goButton, report, toast, draw, target: () => state?.reading?.targetLanguage ?? "ko" });
-  fonts = fontsScreen({ T, api, main, esc, button, goButton, report, toast, draw, size, reading: () => state.reading, setReading });
+/** Take the texts of the chosen language and build with them what keeps some. */
+async function speak() {
+  T = await api.texts();
+  document.documentElement.lang = T.language.tag;
+  for (const name of ["font", "head"]) document.documentElement.style.setProperty(`--${name === "font" ? "ui" : name}`, T.language[name]);
+  names = namesScreen({ T, api, main, esc, fill, plain, languageName, example: language => state.languages?.targets[language]?.example ?? "", button, goButton, report, toast, draw, target: () => state?.reading?.targetLanguage ?? "ko" });
+  fonts = fontsScreen({ T, api, main, esc, fill, languageName, letters: language => state.languages?.targets[language]?.font, button, goButton, report, toast, draw, size, reading: () => state.reading, setReading });
   Object.assign(ACTIONS, names.actions, fonts.actions);
   $("#nav").setAttribute("aria-label", T.nav.label);
+  if (screen === "names") void names.open("");
+  if (screen === "fonts") void fonts.load();
+  shown = "";
+  draw();
+}
+async function begin() {
+  api = window.pywebview.api;
+  await speak();
   void follow();
 }
 if (window.pywebview?.api) void begin(); else window.addEventListener("pywebviewready", () => void begin(), { once: true });

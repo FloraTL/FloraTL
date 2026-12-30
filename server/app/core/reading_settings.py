@@ -7,11 +7,9 @@ from __future__ import annotations
 import re
 from collections.abc import Callable
 
+from app.core.languages import SOURCES, TARGETS
 from app.core.local_model import LOCAL_MODELS, OWN_MODEL_NAME
 
-# Korean can only be translated into: the reader does not know its letters.
-SOURCE_LANGUAGES = ("auto", "en", "ja", "zh", "zh-TW")
-TARGET_LANGUAGES = ("en", "ko", "ja", "zh", "zh-TW")
 # "gemini" was the API with a key, up to 0.5.6. The subscription is another agreement, so it has another name.
 CLOUD_SERVICES = ("chatgpt", "antigravity")
 PROVIDERS = ("libretranslate", "ollama", *CLOUD_SERVICES)
@@ -64,8 +62,8 @@ _VALID: dict[str, Callable[[object], bool]] = {
     "provider": _one_of(*PROVIDERS),
     # The model is an argument of a program, so it must not look like an option.
     "chatgptModel": _matches(r"[A-Za-z0-9._:-]{0,100}"), "chatgptEffort": _matches(r"[a-z]{0,20}"),
-    "antigravityModel": _matches(r"([A-Za-z0-9][A-Za-z0-9._-]{0,99})?"), "antigravityEffort": _matches(r"[a-z]{0,20}"), "sourceLanguage": _one_of(*SOURCE_LANGUAGES),
-    "targetLanguage": _one_of(*TARGET_LANGUAGES), "readingDirection": _one_of("ltr", "rtl"),
+    "antigravityModel": _matches(r"([A-Za-z0-9][A-Za-z0-9._-]{0,99})?"), "antigravityEffort": _matches(r"[a-z]{0,20}"), "sourceLanguage": _one_of("auto", *SOURCES),
+    "targetLanguage": _one_of(*TARGETS), "readingDirection": _one_of("ltr", "rtl"),
     "localModel": _is_model(""), **{f"localModel{language}": _is_model("", USUAL_MODEL) for language in ("Ja", "En", "Zh")},
     "fallbackEnabled": _is_flag, "continueOnPageTurn": _is_flag, "freshForgetsNames": _is_flag, "mangaMode": _is_flag, "restoreBackground": _is_flag,
     "backgroundText": _one_of("all", "large", "none"),

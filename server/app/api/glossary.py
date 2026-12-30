@@ -5,6 +5,7 @@ import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 from app.core.glossary import KOREAN, WorkContext, NameEntry
+from app.core.interface import say
 from app.core.reading_settings import lacks_consent
 from app.core.security import require_pairing_token
 from app.ocr.model_registry import model_for_language
@@ -102,7 +103,7 @@ async def suggest(work_id: str, body: SuggestRequest, request: Request):
             await routes.make_room_for_translation(request, model_for_language('ja'), provider)
         proposals = {source: await provider.propose_name(source) for source in body.sources}
     except (httpx.HTTPError, ValueError) as exc:
-        raise HTTPException(503, detail={'code': 'unavailable', 'message': '번역 모델이 응답하지 않습니다.'}) from exc
+        raise HTTPException(503, detail={'code': 'unavailable', 'message': say('api.modelSilent')}) from exc
     finally:
         local_translators.end()
         request.app.state.idle_releaser.touch()

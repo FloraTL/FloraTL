@@ -15,7 +15,8 @@ from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
 from app_paths import (
-    SERVER_PORT, components_file, engine_environment, frozen, local_dir, logs_dir, prepare_files, source_dir, ui_dir, uses_installed_engine,
+    SERVER_PORT, TITLE, components_file, engine_environment, frozen, language_file, local_dir, logs_dir, prepare_files, source_dir, ui_dir,
+    uses_installed_engine,
 )
 from engine_process import Engine, run_engine
 from win32_process import Job, claim
@@ -37,6 +38,11 @@ def free_port() -> int:
 
 
 def build_api(root: Path, port: int):
+    from app.core import interface
+
+    interface.keep_in(language_file(root))
+    if frozen():
+        interface.follow_setup(Path(sys.executable).with_name("language.txt"))
     # Imported here: the engine process needs none of this.
     from app_api import AppApi
     from components import ComponentInstaller
@@ -95,7 +101,7 @@ def smoke_test(output_path: Path) -> int:
         thread.start()
         try:
             if not ready.wait(60):
-                raise RuntimeError("로컬 번역 서버를 시작하지 못했습니다.")
+                raise RuntimeError("The engine did not start")
             from app_api import EngineClient
             client = EngineClient(root, port)
             result = {
@@ -130,9 +136,9 @@ def inpainting_smoke_test() -> dict:
     try:
         restored = engine.restore(pixels, mask, 0, 0)
         if not np.array_equal(restored[mask == 0], pixels[mask == 0]):
-            raise RuntimeError("배경 복원 검증 중 마스크 밖 픽셀이 변경되었습니다.")
+            raise RuntimeError("Redrawing changed pixels outside the mask")
         if float(restored[30:44, 40:54].mean()) < 100:
-            raise RuntimeError("배경 복원 검증 중 원문 영역이 복원되지 않았습니다.")
+            raise RuntimeError("The erased place was not redrawn")
         return {"status": "ok", "sha256": MODEL_SHA256, "unmaskedPixelsUnchanged": True}
     finally:
         engine.close()
@@ -148,7 +154,7 @@ def reading_smoke_test() -> dict:
         return {"status": "not_bundled"}
     try:
         if speech_reader.shared_reader().read(Image.new("RGB", (60, 120), "white"))[0]:
-            raise RuntimeError("일본어 읽기 모델이 빈 그림에서 글자를 읽었습니다.")
+            raise RuntimeError("The Japanese model read letters in an empty picture")
         return {"status": "ok", "sha256": speech_reader.MODEL_SHA256}
     finally:
         speech_reader.release_shared_reader()
@@ -175,7 +181,7 @@ def ocr_smoke_test(manager) -> dict:
 
     text = asyncio.run(read())
     if "HELLO" not in text.upper():
-        raise RuntimeError(f"글자 읽기 검증 실패: {text!r}")
+        raise RuntimeError(f"Reading failed: {text!r}")
     return {"status": "ok", "device": manager.device}
 
 
@@ -225,10 +231,10 @@ def only_program(root: Path, title: str, seconds: float = 25) -> bool:
 def run_app() -> int:
     from app_window import WindowUnavailable, open_window, show_error
 
-    texts = json.loads((ui_dir() / "ko.json").read_text(encoding="utf-8"))
-    title = texts["app"]
+    from app.core import interface
+
     root = local_dir()
-    if not only_program(root, title):
+    if not only_program(root, TITLE):
         return 0
     if not os.environ.get("WIT_DESKTOP_HOME"):
         claim("WebImageTranslator-app")  # The setup program looks for this name before it changes files.
@@ -240,14 +246,14 @@ def run_app() -> int:
     # The window opens at once; copying files and starting the engine go on behind it.
     threading.Thread(target=api._start, name="start-engine", daemon=True).start()
     try:
-        open_window(title, ui_dir() / "index.html", api)
+        open_window(TITLE, ui_dir() / "index.html", api)
         return 0
     except WindowUnavailable:
-        show_error(title, texts["native"]["noWebView"])
+        show_error(TITLE, interface.section("app")["native"]["noWebView"])
         return 1
     except Exception as error:
         logging.getLogger("window").exception("The window ended with an error")
-        show_error(title, texts["native"]["windowFailed"].replace("{detail}", str(error)))
+        show_error(TITLE, interface.section("app")["native"]["windowFailed"].replace("{detail}", str(error)))
         return 1
     finally:
         api._stop()

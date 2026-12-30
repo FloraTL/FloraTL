@@ -10,6 +10,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from app.core.font_file import FontFile, read_font
+from app.core.interface import say
+from app.core.languages import LANGUAGES
 
 logger = logging.getLogger(__name__)
 LARGEST = 30_000_000
@@ -74,9 +76,9 @@ def _download(source: Source) -> bytes:
         with urllib.request.urlopen(ORIGIN + source.path, timeout=30) as answer:
             data = answer.read(source.size + 1)
     except OSError as exc:
-        raise FontProblem("offline", "글꼴을 받지 못했습니다. 인터넷 연결을 확인하고 다시 받으세요.") from exc
+        raise FontProblem("offline", say("font.offline")) from exc
     if len(data) != source.size or hashlib.sha256(data).hexdigest() != source.sha256:
-        raise FontProblem("changed", "받은 글꼴이 확인해 둔 것과 달라 넣지 않았습니다.")
+        raise FontProblem("changed", say("font.changed"))
     return data
 
 
@@ -128,7 +130,7 @@ class FontStore:
         """Download a recommended font together with its licence."""
         font = RECOMMENDED.get(name)
         if font is None:
-            raise FontProblem("unknown", "추천 글꼴이 아닙니다.")
+            raise FontProblem("unknown", "Not a recommended font")
         parts, licence = [_download(file) for file in font.files], _download(font.licence)
         with self._lock:
             files = [self._keep(data, read_font(data)) for data in parts]
@@ -138,13 +140,13 @@ class FontStore:
 
     def add_file(self, data: bytes) -> dict:
         if len(data) > LARGEST:
-            raise FontProblem("too_large", "글꼴 파일이 너무 큽니다. 30MB까지 넣을 수 있습니다.")
+            raise FontProblem("too_large", say("font.tooLarge"))
         try:
             font = read_font(data)
         except ValueError as exc:
-            raise FontProblem("damaged", "글꼴 파일로 읽을 수 없습니다. TTF 또는 OTF 파일을 고르세요.") from exc
+            raise FontProblem("damaged", say("font.damaged")) from exc
         if font.installed_only:
-            raise FontProblem("installed_only", "만든 곳에서 Windows에 설치해 쓰는 것만 허용한 글꼴입니다. 설치한 뒤 'Windows 글꼴 고르기'에서 고르세요.")
+            raise FontProblem("installed_only", say("font.installedOnly"))
         with self._lock:
             file = self._keep(data, font)
             style = "" if font.style in ("", "Regular") else f" {font.style}"
@@ -155,7 +157,7 @@ class FontStore:
         """A font of Windows, which Chrome finds by its name."""
         family = family.strip()
         if not family or len(family) > 100 or any(letter in family for letter in "\"\\;{}<>\r\n"):
-            raise FontProblem("unknown", "글꼴 이름이 올바르지 않습니다.")
+            raise FontProblem("unknown", "Not the name of a font")
         name = "windows-" + hashlib.sha256(family.encode()).hexdigest()[:24]
         with self._lock:
             return self._add({"id": name, "kind": "installed", "name": family, "size": 0, "licence": "", "missing": 0, "files": []})
@@ -180,7 +182,8 @@ class FontStore:
         """How Chrome draws the translations with these settings."""
         entry = next((entry for entry in self._entries() if entry["id"] == reading["font"]), None)
         wanted = BOLD if reading["fontBold"] else PLAIN
-        letters: dict[str, object] = {"key": "", "family": "", "weights": "", "weight": wanted, "scale": int(str(reading["fontScale"])) / 100}
+        language = LANGUAGES[str(reading["targetLanguage"])]
+        letters: dict[str, object] = {"usual": language.font, "language": language.html or language.code, "key": "", "family": "", "weights": "", "weight": wanted, "scale": int(str(reading["fontScale"])) / 100}
         if entry is None:
             return letters
         if not entry["files"]:

@@ -5,6 +5,8 @@ import json
 from pathlib import Path
 
 from app.core import reading_settings
+from app.core.interface import language
+from app.core.languages import TARGETS
 
 DEFAULTS = {"auto_update_enabled": False, "translation_enabled": True, "idle_release_enabled": True}
 # How long a pause may be before the models are freed, in seconds. Opening them
@@ -27,6 +29,9 @@ class RuntimePreferences:
 
     async def initialize(self) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
+        if not self.path.exists() and language() in TARGETS:
+            # Only the first time: whoever changes the language of the app later may still read in the same one.
+            await self.set_reading({"targetLanguage": language()})
         await asyncio.to_thread(self.load)
 
     def load(self) -> None:

@@ -1,10 +1,12 @@
-"""The Korean fonts that are installed in Windows."""
+"""The fonts of Windows that can write a language."""
 from __future__ import annotations
 
 import ctypes
 from ctypes import wintypes
 
-HANGUL_CHARSET = 129
+# How Windows numbers the letters of a language, and a few that a font for it must have. Others take any font.
+LETTERS = {"ko": (129, "가한글"), "ja": (128, "あア漢"), "zh": (134, "汉说这"), "zh-TW": (136, "漢說這")}
+ANY = (0, "Abc")
 
 
 class LogFont(ctypes.Structure):
@@ -13,7 +15,8 @@ class LogFont(ctypes.Structure):
     ] + [("face", wintypes.WCHAR * 32)]
 
 
-def korean_fonts() -> list[str]:
+def fonts_for(language: str) -> list[str]:
+    number, sample = LETTERS.get(language, ANY)
     gdi, user = ctypes.WinDLL("gdi32"), ctypes.WinDLL("user32")
     found: set[str] = set()
 
@@ -30,13 +33,13 @@ def korean_fonts() -> list[str]:
     gdi.DeleteObject.argtypes = [wintypes.HGDIOBJ]
     gdi.GetGlyphIndicesW.argtypes = [wintypes.HDC, wintypes.LPCWSTR, ctypes.c_int, ctypes.POINTER(wintypes.WORD), wintypes.DWORD]
     screen = user.GetDC(None)
-    charset = ctypes.c_byte(HANGUL_CHARSET).value
+    charset = ctypes.c_byte(number).value
 
-    def writes_korean(name: str) -> bool:
+    def can_write(name: str) -> bool:
         # Some fonts claim the character set and draw empty boxes.
         font = gdi.CreateFontIndirectW(LogFont(charset=charset, face=name))
         before, glyphs = gdi.SelectObject(screen, font), (wintypes.WORD * 3)()
-        gdi.GetGlyphIndicesW(screen, "가한글", 3, glyphs, 1)
+        gdi.GetGlyphIndicesW(screen, sample, 3, glyphs, 1)
         gdi.SelectObject(screen, before)
         gdi.DeleteObject(font)
         return 0xFFFF not in glyphs
@@ -44,6 +47,6 @@ def korean_fonts() -> list[str]:
     try:
         gdi.EnumFontFamiliesExW(screen, LogFont(charset=charset), add, 0, 0)
         # Names with @ are the same fonts lying on their side, for vertical text.
-        return sorted(name for name in found if name and not name.startswith("@") and writes_korean(name))
+        return sorted(name for name in found if name and not name.startswith("@") and can_write(name))
     finally:
         user.ReleaseDC(None, screen)

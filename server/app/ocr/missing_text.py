@@ -247,7 +247,7 @@ async def recover_missing_text(
                         jobs.append((index, glyph))
         results = await asyncio.to_thread(lambda: list(model(crops)))
     except Exception as error:
-        raise MissingTextError("보조 글자 검출에 실패했습니다.") from error
+        raise MissingTextError("The second detector failed") from error
 
     best: dict[int, tuple[str, float]] = {}
     fixed: set[int] = set()

@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Callable
 
 import psutil
+from app.core.interface import say
 from app.core.local_model import LOCAL_MODELS, LocalModel
 from app_paths import OLLAMA_URL
 from components import Component, fetch
@@ -207,23 +208,23 @@ class LocalServiceManager:
             if LocalServiceManager._healthy(url):
                 return
             if process is not None and process.poll() is not None:
-                raise LocalServiceError(f"{service_name}가 시작 도중 종료되었습니다.")
+                raise LocalServiceError(say("install.ended", service=service_name))
             if callback and progress_range:
                 elapsed = timeout - max(0.0, deadline - time.monotonic())
                 start, end = progress_range
                 progress = min(end, start + int((end - start) * min(0.95, elapsed / max(1.0, timeout * 0.35))))
                 if progress > last_progress:
-                    callback(f"전체 설치 {progress}% · {service_name} 모델 다운로드·초기화 중")
+                    callback(say("install.models", percent=progress, service=service_name))
                     last_progress = progress
             time.sleep(poll_interval)
-        raise LocalServiceError(f"{service_name} 시작 시간이 초과되었습니다.")
+        raise LocalServiceError(say("install.startTimeout", service=service_name))
 
     def start_ollama(self) -> str:
         with self._ollama_lock:
             if self._healthy(f"{OLLAMA_URL}/api/tags"):
-                return "실행 중"
+                return "running"
             if not self.ollama_exe.is_file():
-                return "미설치"
+                return "not installed"
             self._ollama_process = self._start_process([str(self.ollama_exe), "serve"], "ollama.log")
             self._wait_until_ready(
                 f"{OLLAMA_URL}/api/tags",
@@ -232,7 +233,7 @@ class LocalServiceManager:
                 "Ollama",
                 poll_interval=0.1,
             )
-            return "실행 중"
+            return "running"
 
     def start_libretranslate(
         self,
@@ -242,9 +243,9 @@ class LocalServiceManager:
     ) -> str:
         with self._libre_lock:
             if self._healthy("http://127.0.0.1:5000/languages"):
-                return "실행 중"
+                return "running"
             if not self.libre_exe.is_file():
-                return "미설치"
+                return "not installed"
             command = [
                 str(self.libre_exe),
                 "--host",
@@ -263,7 +264,7 @@ class LocalServiceManager:
                 callback,
                 progress_range,
             )
-            return "실행 중"
+            return "running"
 
     @staticmethod
     def _stop_owned_process(process: subprocess.Popen | None) -> None:
@@ -404,7 +405,7 @@ class LocalServiceInstaller(LocalServiceManager):
             for member in zipped.infolist():
                 target = (destination / member.filename).resolve()
                 if target != root and root not in target.parents:
-                    raise LocalServiceError("안전하지 않은 압축 파일 경로를 발견했습니다.")
+                    raise LocalServiceError("The archive holds an unsafe path")
             zipped.extractall(destination)
 
     def _run_install_command(
@@ -418,7 +419,7 @@ class LocalServiceInstaller(LocalServiceManager):
     ) -> None:
         log_path = self.logs_dir / log_name
         start_percent, end_percent = overall_range or (0, 0)
-        callback(f"전체 설치 {start_percent}% · {status}" if overall_range else status)
+        callback(say("install.step", percent=start_percent, text=status) if overall_range else status)
         try:
             with log_path.open("a", encoding="utf-8", errors="replace") as log:
                 log.write(f"\n> {' '.join(command)}\n")
@@ -451,7 +452,7 @@ class LocalServiceInstaller(LocalServiceManager):
                     now = time.monotonic()
                     if now - started > timeout:
                         process.terminate()
-                        raise LocalServiceError(f"설치 시간이 초과되었습니다. 로그: {log_path}")
+                        raise LocalServiceError(say("install.timeout", path=log_path))
                     while not output_queue.empty():
                         line = output_queue.get_nowait()
                         log.write(line)
@@ -471,15 +472,15 @@ class LocalServiceInstaller(LocalServiceManager):
                             if candidate > milestone:
                                 milestone = candidate
                                 summary = re.sub(r"\x1b\[[0-9;]*m", "", line).strip()
-                                callback(f"전체 설치 {milestone}% · {summary or status}")
+                                callback(say("install.line", percent=milestone, text=summary) if summary else say("install.step", percent=milestone, text=status))
                     time.sleep(0.25)
                 reader.join(timeout=2)
                 while not output_queue.empty():
                     log.write(output_queue.get_nowait())
                 if process.returncode != 0:
-                    raise LocalServiceError(f"설치 명령이 실패했습니다. 자세한 내용: {log_path}")
+                    raise LocalServiceError(say("install.failed", path=log_path))
                 if overall_range:
-                    callback(f"전체 설치 {end_percent}% · {status} 완료")
+                    callback(say("install.stepDone", percent=end_percent, text=status))
         finally:
             self._install_process = None
 
@@ -493,9 +494,9 @@ class LocalServiceInstaller(LocalServiceManager):
             with urllib.request.urlopen(request, timeout=300) as response:
                 result = json.load(response)
         except urllib.error.HTTPError as error:
-            raise LocalServiceError(f"번역 모델 준비 실패: {error.read(500).decode('utf-8', 'replace')}") from error
+            raise LocalServiceError(say("install.modelFailed", detail=error.read(500).decode("utf-8", "replace"))) from error
         if not isinstance(result, dict) or result.get("error"):
-            raise LocalServiceError(f"번역 모델 준비 실패: {result.get('error') if isinstance(result, dict) else result}")
+            raise LocalServiceError(say("install.modelFailed", detail=result.get("error") if isinstance(result, dict) else result))
         return result
 
     def _weights(self, sha256: str) -> Path:
@@ -534,7 +535,7 @@ class LocalServiceInstaller(LocalServiceManager):
                 self._ollama_json(address, "/api/generate", {
                     "model": name, "prompt": "Hello", "stream": False, "keep_alive": 0, "options": {"num_gpu": 0, "num_ctx": 512, "num_predict": 4}})
             if sha256 not in self._manifest_of(name).read_text(encoding="utf-8"):
-                raise LocalServiceError("등록된 모델이 받은 파일과 다릅니다. 모델을 사용하지 않습니다.")
+                raise LocalServiceError(say("install.otherModel"))
         except Exception:
             self._forget_manifest(name, {sha256})
             raise
@@ -654,24 +655,24 @@ class LocalServiceInstaller(LocalServiceManager):
         if ((chosen.template and installed.get("template", "").strip() != chosen.template)
                 or details.get("quantization_level") != chosen.quantization
                 or details.get("family") != chosen.config["model_family"]):
-            raise LocalServiceError(f"설치된 {chosen.label} 모델의 대화 형식 또는 양자화를 확인하지 못했습니다.")
+            raise LocalServiceError(say("install.modelFailed", detail=f"{chosen.label}: format"))
         if chosen.sha256 not in installed.get("modelfile", ""):
-            raise LocalServiceError(f"등록된 {chosen.label} 파일이 검증한 파일과 다릅니다. 모델을 사용하지 않습니다.")
+            raise LocalServiceError(say("install.otherModel"))
 
     def _install_uv(self, callback: StatusCallback) -> None:
         if self.uv_exe.is_file():
             return
         archive = fetch(UV, self.downloads_dir, threading.Event(), lambda received: callback(
-            f"전체 설치 {round(12 * received / UV.size)}% · Python 설치 도구 내려받는 중"), patience=60)
+            say("install.step", percent=round(12 * received / UV.size), text=say("install.uv"))), patience=60)
         with tempfile.TemporaryDirectory(dir=self.downloads_dir) as staging:
             self._safe_extract(archive, Path(staging))
             shutil.copy2(next(Path(staging).rglob("uv.exe")), self.uv_exe)
         archive.unlink()
-        callback("전체 설치 18% · Python 설치 도구 준비 완료")
+        callback(say("install.stepDone", percent=18, text=say("install.uv")))
 
     def install_libretranslate(self, callback: StatusCallback) -> None:
         if not self._install_lock.acquire(blocking=False):
-            raise LocalServiceError("다른 로컬 엔진을 설치하는 중입니다.")
+            raise LocalServiceError(say("install.busy"))
         try:
             self._install_uv(callback)
             python_exe = self.libre_venv_dir / "Scripts" / "python.exe"
@@ -680,23 +681,23 @@ class LocalServiceInstaller(LocalServiceManager):
                     [str(self.uv_exe), "venv", "--python", "3.12", str(self.libre_venv_dir)],
                     "libretranslate-install.log",
                     callback,
-                    "프로그램 전용 Python 3.12 설치 중…",
+                    say("install.python"),
                     timeout=1800,
                     overall_range=(18, 42),
                 )
             else:
-                callback("전체 설치 42% · 프로그램 전용 Python 3.12 확인 완료")
+                callback(say("install.stepDone", percent=42, text=say("install.python")))
             self._run_install_command(
                 [str(self.uv_exe), "pip", "install", "--python", str(python_exe), LIBRETRANSLATE],
                 "libretranslate-install.log",
                 callback,
-                "LibreTranslate 구성 요소 설치 중…",
+                say("install.libre"),
                 timeout=3600,
                 overall_range=(42, 72),
             )
-            callback("전체 설치 73% · 한국어·영어·일본어·중국어 모델 준비 시작")
+            callback(say("install.models", percent=73, service="LibreTranslate"))
             self.start_libretranslate(timeout=1200, callback=callback, progress_range=(73, 99))
-            callback("전체 설치 100% · LibreTranslate 설치 완료 · 바로 사용 가능")
+            callback(say("install.stepDone", percent=100, text="LibreTranslate"))
         finally:
             self._install_lock.release()
 
@@ -731,7 +732,7 @@ class LocalServiceInstaller(LocalServiceManager):
     def remove(self, service: str) -> None:
         """Delete an installed service with its models, or the installation leftovers."""
         if not self._install_lock.acquire(blocking=False):
-            raise LocalServiceError("다른 로컬 엔진을 설치하는 중입니다.")
+            raise LocalServiceError(say("install.busy"))
         try:
             if service == "ollama":
                 self.stop_ollama()
@@ -742,7 +743,7 @@ class LocalServiceInstaller(LocalServiceManager):
             elif service == "downloads":
                 folders = [self.downloads_dir]
             else:
-                raise LocalServiceError(f"지울 수 없는 항목입니다: {service}")
+                raise LocalServiceError(f"Cannot be removed: {service}")
             for folder in folders:
                 if folder.exists():
                     shutil.rmtree(folder)

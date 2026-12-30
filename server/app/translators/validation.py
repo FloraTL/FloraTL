@@ -2,14 +2,18 @@ from __future__ import annotations
 
 import re
 
+from app.core.languages import LANGUAGES
 
-JAPANESE_OR_CJK_SCRIPT = re.compile(r"[ぁ-んァ-ン㐀-䶿一-鿿々〆ヶ]")
+KANA, HANGUL = "ぁ-んァ-ン", "가-힣"
+CJK = f"{KANA}㐀-䶿一-鿿々〆ヶ"
+# Letters that a translation into a script cannot hold. Chinese shares its characters with Japanese,
+# and Japanese comes from Chinese or English here, so only kana and nothing tells them apart.
+FOREIGN = {script: re.compile(f"[{letters}]") for script, letters in {
+    "korean": CJK, "chinese": KANA, "chinese-traditional": KANA, **dict.fromkeys(("latin", "cyrillic", "arabic", "thai", "devanagari"), CJK + HANGUL),
+}.items()}
 
 
 def has_target_script_violation(source: str, target: str, translated: str) -> bool:
-    """Reject untranslated Japanese/CJK glyphs in a requested Korean result."""
-    return (
-        target == "ko"
-        and bool(JAPANESE_OR_CJK_SCRIPT.search(source))
-        and bool(JAPANESE_OR_CJK_SCRIPT.search(translated))
-    )
+    """Whether letters of the original were left in the translation."""
+    foreign = FOREIGN.get(LANGUAGES[target].script) if target in LANGUAGES else None
+    return bool(foreign and foreign.search(source) and foreign.search(translated))

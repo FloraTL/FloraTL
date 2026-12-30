@@ -49,25 +49,25 @@ def _failure(status: int, body: object) -> RequestFailed:
 def explained(problem: RequestFailed) -> ProviderError:
     status, code = problem.status, problem.code
     if status == 429 or code == "subscription_sharing_usage_limit_exceeded":
-        return ProviderError("rate_limited", "ChatGPT 사용 한도에 도달했습니다. 앱의 번역 설정에서 '사용량 관리'를 눌러 확인하세요.", 429)
+        return ProviderError("rate_limited", "chatgpt.limit", 429)
     if code == "subscription_sharing_user_not_eligible":
-        return ProviderError("unauthorized", "이 ChatGPT 계정이나 요금제로는 앱에서 번역할 수 없습니다.", 403)
+        return ProviderError("unauthorized", "chatgpt.notEligible", 403)
     if status == 401:
-        return ProviderError("signed_out", "ChatGPT 로그인이 확인되지 않았습니다. 앱의 번역 설정에서 다시 로그인하세요.", 401)
+        return ProviderError("signed_out", "chatgpt.notVerified", 401)
     if status == 403:
-        return ProviderError("unauthorized", "OpenAI가 이 요청을 허용하지 않았습니다. 지역이나 계정의 제한일 수 있습니다.", 403)
+        return ProviderError("unauthorized", "chatgpt.refused", 403)
     if problem.param.startswith("reasoning"):
-        return ProviderError("invalid_effort", "고른 ChatGPT 모델에서 이 효율을 쓸 수 없습니다. 앱의 번역 설정에서 다른 효율을 고르세요.", 422)
+        return ProviderError("invalid_effort", "chatgpt.wrongEffort", 422)
     if status == 404 or code == "model_not_found" or problem.param == "model":
-        return ProviderError("missing_model", "고른 ChatGPT 모델을 쓸 수 없습니다. 앱의 번역 설정에서 다른 모델을 고르세요.", 422)
+        return ProviderError("missing_model", "cli.wrongModel", 422, service="ChatGPT")
     if status == 503:
-        return ProviderError("unavailable", "지금은 ChatGPT를 쓸 수 없습니다. 잠시 뒤에 다시 시도하세요.")
-    return ProviderError("unavailable", "ChatGPT에서 번역을 받지 못했습니다.")
+        return ProviderError("unavailable", "chatgpt.busy")
+    return ProviderError("unavailable", "cli.noAnswer", service="ChatGPT")
 
 
 class ChatGPTProvider(PromptedProvider):
     provider_id = "chatgpt"
-    display_name = "ChatGPT 구독"
+    display_name = "ChatGPT"
 
     def __init__(self, login: ChatGPTLogin, preferences: RuntimePreferences, timeout: float = 90) -> None:
         self.login = login
@@ -90,8 +90,8 @@ class ChatGPTProvider(PromptedProvider):
 
     async def health_check(self) -> ProviderStatus:
         # Without a request, because every one is counted.
-        state, message = (("ready", "ChatGPT 요금제 사용") if self.login.may_use_plan
-                          else ("unauthorized", "요금제 사용이 허용되지 않음") if self.login.signed_in else ("signed_out", "ChatGPT 로그인 필요"))
+        state, message = (("ready", "Uses the ChatGPT plan") if self.login.may_use_plan
+                          else ("unauthorized", "The plan may not be used") if self.login.signed_in else ("signed_out", "Not signed in"))
         return ProviderStatus(provider_id="chatgpt", display_name=self.display_name, status=state, message=message, model=self.model or None)
 
     async def models(self) -> list[dict[str, object]]:
@@ -105,9 +105,9 @@ class ChatGPTProvider(PromptedProvider):
             found = [{"id": str(model["slug"]), "name": str(model.get("display_name") or model["slug"]), "older": False, "efforts": _efforts(model)}
                      for model in response.json()["models"] if model.get("visibility") == "list"]
         except httpx.HTTPError as exc:
-            raise ProviderError("unavailable", "OpenAI에 연결할 수 없습니다.") from exc
+            raise ProviderError("unavailable", "chatgpt.unreachable") from exc
         except (ValueError, KeyError, TypeError, AttributeError) as exc:
-            raise ProviderError("invalid_response", "ChatGPT 모델 목록을 읽지 못했습니다.") from exc
+            raise ProviderError("invalid_response", "cli.noModelList", service="ChatGPT") from exc
         if found and not self.model:
             await self.preferences.set_reading({"chatgptModel": found[0]["id"]})
         return found
@@ -128,9 +128,9 @@ class ChatGPTProvider(PromptedProvider):
                 self.last_answers.append(answer)
                 return answer
             except TimeoutError as exc:
-                raise ProviderError("unavailable", "ChatGPT 응답 시간이 초과되었습니다.", 504) from exc
+                raise ProviderError("unavailable", "cli.timeout", 504, service="ChatGPT") from exc
             except httpx.HTTPError as exc:
-                raise ProviderError("unavailable", "ChatGPT의 답이 중간에 끊겼거나 OpenAI에 연결할 수 없습니다.") from exc
+                raise ProviderError("unavailable", "chatgpt.broken") from exc
             except RequestFailed as exc:
                 if exc.status == 401 and not renewed:
                     token, renewed = await self.login.access_token(refused=token), True

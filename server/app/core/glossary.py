@@ -12,9 +12,10 @@ from urllib.parse import urlsplit, urlunsplit
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
+from app.core.interface import say
 from app.core.kana import hiragana, kana_to_hangul, katakana, romaji, spellings, unvoiced
+from app.core.languages import TARGETS
 from app.core.names import find_names, is_called, is_kanji, latin_names_in, names_in
-from app.core.reading_settings import TARGET_LANGUAGES
 from app.core.work_titles import short_titles, title_key
 
 AUTOMATIC_WORKS = 200
@@ -23,7 +24,7 @@ TABLES = {'works': 'id', 'bindings': 'work_id', 'names': 'work_id', 'sightings':
 # themselves. The other languages have a table of their own, so that an earlier
 # version still opens the file, and hold only what the user decided.
 KOREAN = 'ko'
-OTHER_LANGUAGES = tuple(language for language in TARGET_LANGUAGES if language != KOREAN)
+OTHER_LANGUAGES = tuple(language for language in TARGETS if language != KOREAN)
 # Of two decisions about one name, the stronger one stays.
 STRENGTH = {'candidate': 0, 'rejected': 1, 'confirmed': 2}
 
@@ -68,7 +69,7 @@ class NameEntry(BaseModel):
     @model_validator(mode='after')
     def valid_entry(self):
         if not self.source_text or (self.status == 'confirmed' and not self.target_text):
-            raise ValueError('확정할 인명에는 원문과 번역할 표기가 필요합니다.')
+            raise ValueError(say('names.needsBoth'))
         return self
 
     @field_validator('source_text', 'target_text', 'reading')
@@ -76,7 +77,7 @@ class NameEntry(BaseModel):
     def plain_text(cls, value):
         value = value.strip()
         if '\n' in value or '\r' in value or any(ord(c) < 32 for c in value):
-            raise ValueError('이름에는 줄바꿈이나 제어 문자를 사용할 수 없습니다.')
+            raise ValueError(say('names.oneLine'))
         return value
 
 
@@ -220,7 +221,7 @@ class NameGlossaryStore:
     def _get(self, db, work_id):
         row = db.execute('SELECT * FROM works WHERE id=?', (work_id,)).fetchone()
         if row is None:
-            raise KeyError('작품을 찾을 수 없습니다.')
+            raise KeyError(say('names.noWork'))
         result = dict(row)
         result['entries'] = [json.loads(r[0]) for r in db.execute('SELECT payload FROM names WHERE work_id=? ORDER BY source', (work_id,))]
         result['bindings'] = [r[0] for r in db.execute('SELECT key FROM bindings WHERE work_id=?', (work_id,))]
@@ -239,20 +240,20 @@ class NameGlossaryStore:
     def bind(self, work_id, context):
         key = binding_key(context)
         if not key:
-            raise ValueError('연결할 작품 또는 페이지 주소가 필요합니다.')
+            raise ValueError(say('names.needsAddress'))
         self._before = None
         with self.db() as db:
             self._get(db, work_id)
             self._take_over_automatic(db, work_id, context)
             existing = db.execute('SELECT work_id FROM bindings WHERE key=?', (key,)).fetchone()
             if existing and existing[0] != work_id:
-                raise ValueError('이미 다른 작품에 연결된 주소입니다. 기존 연결을 먼저 해제하세요.')
+                raise ValueError(say('names.addressTaken'))
             db.execute('INSERT OR IGNORE INTO bindings VALUES (?,?)', (key, work_id))
             page_key = binding_key(context.model_copy(update={'series_url': ''}))
             if context.series_url and page_key and page_key != key:
                 existing = db.execute('SELECT work_id FROM bindings WHERE key=?', (page_key,)).fetchone()
                 if existing and existing[0] != work_id:
-                    raise ValueError('현재 페이지는 다른 작품에 연결되어 있습니다.')
+                    raise ValueError(say('names.pageTaken'))
                 db.execute('INSERT OR IGNORE INTO bindings VALUES (?,?)', (page_key, work_id))
         return self.get(work_id)
 
@@ -308,7 +309,7 @@ class NameGlossaryStore:
     @staticmethod
     def _put(db, work_id, entries, language=KOREAN):
         if language != KOREAN and language not in OTHER_LANGUAGES:
-            raise ValueError('지원하지 않는 언어입니다.')
+            raise ValueError('No such language')
         for entry in entries:
             if language == KOREAN:
                 db.execute('INSERT OR REPLACE INTO names VALUES (?,?,?)', (work_id, entry.source_text, json.dumps(entry.model_dump(), ensure_ascii=False)))
@@ -342,7 +343,7 @@ class NameGlossaryStore:
     def undo(self):
         before = self._before
         if before is None:
-            raise ValueError('되돌릴 것이 없습니다.')
+            raise ValueError(say('names.nothingToUndo'))
         with self.db() as db:
             db.executemany('DELETE FROM works WHERE id=?', [(work_id,) for work_id in before['ids']])
             for table, rows in before['rows'].items():
@@ -383,7 +384,7 @@ class NameGlossaryStore:
         ``spellings`` settles names confirmed differently in both, in this language.
         """
         if work_id == into:
-            raise ValueError('같은 작품끼리는 합칠 수 없습니다.')
+            raise ValueError(say('names.sameWork'))
         with self._undoable(work_id, into) as db:
             old, kept = self._get(db, work_id), self._get(db, into)
             there = {entry['source_text']: entry for entry in kept['entries']}
@@ -606,7 +607,7 @@ class NameGlossaryStore:
     @staticmethod
     def _imported_spellings(languages, known):
         if not isinstance(languages, dict) or not all(isinstance(texts, dict) for texts in languages.values()):
-            raise ValueError('지원하지 않는 사전 파일입니다.')
+            raise ValueError(say('names.wrongFile'))
         found = []
         for language in set(languages) & set(OTHER_LANGUAGES):
             for source, text in languages[language].items():
@@ -619,12 +620,12 @@ class NameGlossaryStore:
         # Validate everything before writing. Imports get fresh identities and
         # no URL bindings, so importing cannot silently replace a live work.
         if payload.get('format') != 1 or not isinstance(payload.get('works'), list) or len(payload['works']) > 100:
-            raise ValueError('지원하지 않는 사전 파일입니다.')
+            raise ValueError(say('names.wrongFile'))
         validated = []
         for work in payload['works']:
             title = str(work.get('title', '')).strip()
             if not title or len(title) > 300 or len(work.get('entries', [])) > 5000:
-                raise ValueError('작품명 또는 항목 수가 올바르지 않습니다.')
+                raise ValueError(say('names.wrongFile'))
             entries = [NameEntry.model_validate(e) for e in work.get('entries', [])]
             validated.append((title, entries, self._imported_spellings(work.get('spellings') or {}, {entry.source_text for entry in entries})))
         ids = []

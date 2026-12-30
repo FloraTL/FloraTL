@@ -11,7 +11,9 @@ from components import MODES, mode_of
 
 # The folder keeps the first name of the program: it holds the models, the settings and the extension Chrome has loaded.
 APP_NAME = "WebImageTranslator"
-APP_VERSION = "1.0.1"
+# What the user sees, the same in every language.
+TITLE = "FloraTL"
+APP_VERSION = "1.0.2"
 # Chrome is told 8765. Another port is for checking a build beside the installed app.
 SERVER_PORT = int(os.environ.get("WIT_DESKTOP_PORT") or 8765)
 # Not Ollama's usual port, so an Ollama the user installed themselves never answers for ours.
@@ -56,6 +58,10 @@ def local_dir() -> Path:
 
 def data_dir(root: Path) -> Path:
     return root / "data"
+
+
+def language_file(root: Path) -> Path:
+    return data_dir(root) / "language.json"
 
 
 def models_dir(root: Path) -> Path:

@@ -1,0 +1,319 @@
+{
+  "language": {
+    "name": "简体中文",
+    "tag": "zh-CN",
+    "also": ["zh-Hans", "zh-CN", "zh-SG"],
+    "font": "'Microsoft YaHei UI','Noto Sans SC',sans-serif",
+    "head": "'Noto Serif SC','SimSun',serif",
+    "wizard": {
+      "LanguageID": "$0804",
+      "SetupAppTitle": "安装", "SetupWindowTitle": "安装 - %1", "UninstallAppTitle": "卸载", "UninstallAppFullTitle": "卸载 %1", "InformationTitle": "信息", "ConfirmTitle": "确认", "ErrorTitle": "错误",
+      "SetupAppRunningError": "%1 正在运行。%n%n请先关闭它，然后点击“确定”继续，或点击“取消”退出。", "UninstallAppRunningError": "%1 正在运行。%n%n请先关闭它，然后点击“确定”继续，或点击“取消”退出。",
+      "ExitSetupTitle": "退出安装", "ExitSetupMessage": "安装尚未完成。如果现在退出，程序将不会被安装。%n%n您可以以后再次运行安装程序。%n%n要退出安装吗？",
+      "ButtonBack": "< 上一步(&B)", "ButtonNext": "下一步(&N) >", "ButtonInstall": "安装(&I)", "ButtonOK": "确定", "ButtonCancel": "取消", "ButtonYes": "是(&Y)", "ButtonNo": "否(&N)", "ButtonFinish": "完成(&F)",
+      "SelectLanguageTitle": "选择语言", "SelectLanguageLabel": "请选择安装和使用时的语言。", "ClickNext": "点击“下一步”继续，或点击“取消”退出。",
+      "WizardSelectTasks": "选择附加任务", "SelectTasksDesc": "要执行哪些附加任务？", "SelectTasksLabel2": "请选择安装 [name] 时要执行的附加任务，然后点击“下一步”。",
+      "WizardReady": "准备安装", "ReadyLabel1": "已准备好在您的电脑上安装 [name]。", "ReadyLabel2a": "点击“安装”开始安装，如需修改设置请点击“上一步”。", "ReadyLabel2b": "点击“安装”开始安装。", "ReadyMemoTasks": "附加任务：",
+      "WizardPreparing": "正在准备安装", "PreparingDesc": "正在准备在您的电脑上安装 [name]。", "WizardInstalling": "正在安装", "InstallingLabel": "正在安装 [name]，请稍候。",
+      "FinishedHeadingLabel": "[name] 安装完成", "FinishedLabelNoIcons": "[name] 已安装到您的电脑。", "FinishedLabel": "[name] 已安装到您的电脑，可以通过快捷方式打开。", "ClickFinish": "点击“完成”退出安装程序。",
+      "SetupAborted": "安装没有完成。%n%n请解决问题后重新运行安装程序。", "StatusCreateDirs": "正在创建文件夹…", "StatusExtractFiles": "正在解压文件…", "StatusCreateIcons": "正在创建快捷方式…", "StatusSavingUninstall": "正在保存卸载信息…", "StatusRunProgram": "正在完成安装…", "StatusRollback": "正在撤销更改…",
+      "ConfirmUninstall": "确定要卸载 %1 吗？", "UninstallStatusLabel": "正在从您的电脑中卸载 %1，请稍候。", "UninstalledAll": "已从您的电脑中卸载 %1。", "UninstalledMost": "%1 已卸载。%n%n有些文件未能删除，您可以手动删除。", "WizardUninstalling": "卸载进度", "StatusUninstalling": "正在卸载 %1…"
+    }
+  },
+  "app": {
+    "native": {
+      "noWebView": "打开此窗口需要 Microsoft Edge WebView2 运行时。\n\n请从 https://developer.microsoft.com/microsoft-edge/webview2/ 安装后重新启动。",
+      "windowFailed": "无法打开窗口。\n\n{detail}\n\n详细信息请查看 logs 文件夹中的 window.log。"
+    },
+    "nav": { "label": "页面", "home": "主页", "names": "作品和人名", "fonts": "字体", "read": "翻译设置", "link": "连接 Chrome", "disk": "存储空间", "set": "设置" },
+    "home": {
+      "preparing": "正在准备", "preparingText": "正在启动翻译引擎。",
+      "on": "翻译已开启", "onText": "点击花朵即可关闭。", "power": "翻译", "turnOn": "开启翻译", "turnOff": "关闭翻译", "working": "正在翻译。",
+      "off": "翻译已关闭", "offText": "点击花朵即可开启。关闭期间不会使用显卡。", "emptying": "正在释放内存。",
+      "turningOff": "正在停止当前的翻译。", "turningOn": "正在开启翻译。", "freeing": "正在从显卡卸载模型。",
+      "failed": "翻译引擎已停止", "failedText": "已重启多次，但每次都立即退出。",
+      "port": "翻译程序已经在运行", "portText": "如果旧版本的窗口还开着，请关闭后重新启动。",
+      "stopped": "翻译引擎未运行",
+      "noModel": "这台电脑还没有翻译模型。", "getModel": "下载模型", "halted": "翻译模型的下载中断了。",
+      "newModel": "有一个新模型，翻译日语更快、更自然。", "newModelText": "需要下载约 {size}。在此之前会继续使用现有的模型。",
+      "books": "最近翻译的作品", "noBooks": "在翻译的漫画中发现人名后，作品会显示在这里。",
+      "candidates": "{n} 个人名待确认"
+    },
+    "start": {
+      "go": "开始翻译", "onAndGo": "开启并翻译", "busy": "正在翻译", "text": "翻译在 Chrome 中打开的漫画。",
+      "asked": "正在通知 Chrome。如果 Chrome 处于休眠状态，可能需要一分钟左右。", "started": "正在 {site} 上翻译。", "working": "正在翻译当前的漫画。",
+      "done": "{site} 上打开的页面已翻译完成。", "goesOn": "翻页后会继续翻译。",
+      "free": "卸载模型", "freeText": "保持翻译开启，只立即释放内存。下次翻译时会重新加载模型。",
+      "noAnswer": "Chrome 没有响应。请确认 Chrome 已打开，然后重试。", "noChrome": "连接 Chrome 后，就可以从这里开始翻译。"
+    },
+    "setup": {
+      "title": "安装一次即可使用", "intro": "翻译所需的程序和模型会下载到本应用的文件夹中，不会更改 Windows 的其他设置。",
+      "update": "新版本需要下载一些文件", "updateText": "已下载的模型、人名和设置都会保留。完成之前翻译会暂停。",
+      "download": "下载大小", "about": "约 {size}", "space": "可用空间", "enough": "{size}，足够", "short": "{size}，需要 {need}",
+      "graphics": "显卡", "looking": "正在检查", "noGraphics": "没有 NVIDIA 或 AMD 显卡，将使用 CPU 识别文字。",
+      "start": "全部安装", "where": "中途关闭应用或网络断开后，会从中断的地方继续下载。",
+      "checking": "正在检查电脑", "downloading": "正在安装", "finishing": "正在进行最后的检查", "finishingText": "每个模型都会试运行一次，可能需要几分钟。",
+      "paused": "已暂停", "failed": "安装没有完成", "waiting": "正在等待网络连接。", "minutes": "大约还需 {n} 分钟", "soon": "即将完成", "progress": "安装进度",
+      "engine": "文字识别引擎", "engineText": "Python、PaddleOCR 及所需的库", "models": "识别和背景模型", "modelsText": "识别原文，并重新绘制擦除文字的地方",
+      "translator": "本地 AI 翻译", "translatorText": "Ollama 和翻译模型 Hy-MT3 1.8B", "done": "完成",
+      "pc": "适合电脑的配置", "suits": "适合这台电脑", "needsNvidia": "需要 NVIDIA", "changeLater": "以后可以在“设置”中更改。", "change": "切换到此配置",
+      "changeText": "只下载缺少的文件，期间翻译会暂停。现在使用的文件会保留，切换回来时无需重新下载。人名和设置也不会改变。",
+      "modes": {
+        "large": "NVIDIA 6GB 或以上", "largeText": "使用显卡识别文字，又快又准。需要 RTX 30 系列或更新的显卡。",
+        "small": "其他电脑", "smallText": "使用 CPU 识别文字。AMD 显卡、核显或没有显卡都可以使用。"
+      },
+      "pause": "暂停", "goOn": "继续", "retry": "重试", "keeps": "已下载的文件会保留。",
+      "errors": {
+        "disk": "还需要 {detail} 的存储空间。请清理后重试。", "disk_full": "存储空间已满。请清理后重试。",
+        "driver": "NVIDIA 驱动程序版本过旧（{detail}）。请更新到 528 或更高版本后重试。",
+        "offline": "无法连接网络。请检查连接后重试。", "gone": "下载地址中已没有该文件：{detail}。需要新版本的应用。",
+        "lost": "无法完整读取文件：{detail}。请确认文件还在原处。", "damaged": "下载的文件已损坏：{detail}。请稍后重试。", "check": "安装的引擎无法运行。{detail}", "other": "{detail}"
+      }
+    },
+    "chrome": {
+      "seen": "Chrome 已连接", "last": "上次通信：{when}",
+      "unknown": "还没有检测到 Chrome 扩展程序。", "refused": "Chrome 扩展程序未连接。",
+      "connect": "连接", "reconnect": "重新连接"
+    },
+    "names": {
+      "title": "作品和人名", "works": "作品", "import": "导入", "export": "导出", "undo": "撤销", "save": "保存", "close": "关闭",
+      "noWorks": "还没有作品。在翻译的漫画中发现人名后，会自动创建作品。",
+      "automatic": "阅读时自动创建", "workTitle": "作品名",
+      "rename": "重命名", "merge": "合并", "addresses": "网址", "remove": "删除作品", "removeAll": "全部删除",
+      "removeAllAsk": "要删除全部 {n} 部作品吗？", "removeAllText": "各作品收集的人名和修改过的译名也会一起删除。删除后可以立即撤销。", "removedAll": "已删除全部 {n} 部作品。",
+      "exportWhat": "要把哪些内容保存为文件？", "exportOne": "仅此作品", "exportAll": "所有作品",
+      "addressesText": "以下网址的页面会使用此作品的人名。", "byTitle": "{host} 上标题为“{title}”的页面", "disconnect": "解除",
+      "mergeWith": "要与哪部作品合并？", "mergeText": "将移动 {n} 个人名。", "mergeAddresses": "两部作品的网址也会一起移动，新的章节会归到合并后的作品。",
+      "clash": "的译名不一致，请选择一个。",
+      "sameWork": "是同一部作品吗？", "same": "同一部作品", "different": "不同的作品",
+      "waiting": "待确认", "known": "已保存", "dropped": "不是人名", "search": "查找人名",
+      "pick": "选择 {name}", "pickAll": "全选", "picked": "已选择 {n} 个", "register": "保存", "notName": "不是人名",
+      "silent": "有 {n} 个人名不知道读音，因此韩语译名为空。", "guess": "推荐译名", "guessing": "正在询问… {n}/{all}",
+      "guessed": "已填入推荐的译名。推荐可能有误，请确认后再保存。",
+      "noReading": "读音未知", "spelling": "{language}译名", "spellingOf": "{name} 的{language}译名",
+      "otherLanguage": "这些是翻译成{language}时使用的人名。只使用在这里保存的人名，其他语言的译名不受影响。", "seen": "出现 {n} 次",
+      "noneWaiting": "没有待确认的人名。阅读时发现的新人名会显示在这里。", "none": "还没有内容。",
+      "source": "原文人名", "sourceExample": "原文（例如：灯里、Emma）", "spellingExample": "{language}（例如：{example}）",
+      "add": "添加人名",
+      "blank": "请输入{language}译名。", "blankTitle": "请输入作品名。", "addBoth": "请同时输入原文和{language}译名。",
+      "registered": "已保存 {n} 个人名。回到 Chrome 后，正在看的页面也会更新。", "taken": "已移除 {n} 个人名。", "saved": "已保存“{name}”。",
+      "removed": "已删除“{title}”。", "disconnected": "已解除网址。", "toldApart": "将作为不同的作品保留，以后不再询问。",
+      "merged": "已合并两部作品。", "renamed": "已修改作品名。", "undone": "已撤销。", "exported": "已保存为文件。",
+      "imported": "已作为新作品导入。如需用于正在看的作品，请点击“合并”。",
+      "fileName": "FloraTL 人名词典.json"
+    },
+    "fonts": {
+      "title": "字体", "fromWindows": "选择 Windows 字体", "fromFile": "添加字体文件", "pickWindows": "这台电脑上安装的字体",
+      "addWindows": "添加到列表", "preview": "对话框预览", "sample": "今天一定要说出来！", "sampleSmall": "反正会被\n笑话的…", "sampleSound": "扑通！",
+      "size": "文字大小", "bold": "粗体", "oneWeight": "此字体只有一种粗细。", "sizeText": "放大后也不会超出对话框，空间不足的地方会自动缩小。",
+      "usual": "默认字体", "usualText": "Windows 界面使用的字体", "recommended": "推荐", "file": "自己添加的文件", "installed": "已安装在 Windows 中",
+      "styles": { "do-hyeon": "方正的标题字体", "jua": "圆润的字体", "gaegu": "两种粗细的手写体", "gowun-dodum": "较细的黑体", "black-han-sans": "特粗字体", "nanum-pen-script": "钢笔手写体", "noto-sans-kr": "简洁的黑体" },
+      "someMissing": "少见的韩文字使用默认字体", "noKorean": "没有韩文字，韩语使用默认字体", "used": "使用中", "use": "使用", "get": "下载",
+      "getting": "正在下载…", "remove": "删除",
+      "licences": "推荐的字体均以 SIL Open Font License 1.1 发布，个人和商业用途都可以免费使用。原始文件会连同许可文件一起下载，只保存在本应用的文件夹中。",
+      "ownFiles": "自己添加的字体能否使用，请向字体的提供方确认。", "changed": "已更改字体。回到 Chrome 后，正在看的页面也会更新。",
+      "got": "已下载 {name}。", "added": "已将 {name} 添加到列表。", "removed": "已删除 {name}。",
+      "tooLarge": "字体文件太大，最大支持 30MB。", "refused": "Chrome 无法使用此字体文件，请选择其他文件。",
+      "otherLetters": "推荐的字体只包含韩文和拉丁字母。{language}使用默认字体。"
+    },
+    "models": {
+      "hy-mt3:7b-iq3_s": { "name": "Hy-MT3 7B", "text": "比 1.8B 更准确，但大约慢 4 倍。建议使用 8GB 或以上的显卡。" },
+      "hy-mt3:1.8b-q4_k_m": { "name": "Hy-MT3 1.8B", "text": "默认模型。体积小、速度快，适合大多数电脑。" }
+    },
+    "own": {
+      "title": "添加其他模型", "text": "输入 Hugging Face 上翻译模型的地址，或选择这台电脑上的文件。只支持 GGUF 格式。添加后可以在“翻译设置”中选择。",
+      "address": "模型地址", "example": "https://huggingface.co/作者/模型", "find": "查找", "finding": "正在查找", "choose": "选择文件", "put": "添加",
+      "file": "要下载的文件", "fileText": "文件越大翻译越准确，但速度更慢，占用的内存也更多。",
+      "heavy": "此模型对您的显卡来说较大，翻译可能会很慢。",
+      "licence": "许可协议：{name}。", "noLicence": "此模型没有注明许可协议。", "fromFile": "文件会复制到本应用的文件夹，原文件保持不变。", "brought": "自己添加的模型。",
+      "yours": "这不是本应用检查或推荐的模型。请自行确认并遵守其使用条件。", "page": "打开模型页面"
+    },
+    "read": {
+      "title": "翻译设置", "intro": "更改会从 Chrome 中的下一次翻译开始生效。",
+      "notImported": "还没有接收到您在 Chrome 中使用的设置。请在 Chrome 的扩展程序页面点击一次本扩展的刷新按钮，一分钟内就会接收。",
+      "readingDirection": "阅读方向", "readingDirectionText": "按照此顺序整理台词。",
+      "directions": { "ltr": "从左上开始（条漫、国漫）", "rtl": "从右上开始（日本漫画）" },
+      "sourceLanguage": "漫画的语言", "targetLanguage": "翻译成", "targetLanguageText": "人名的译名按语言分别保存。“作品和人名”中显示的是此处所选语言的译名。",
+      "languages": { "auto": "自动检测", "en": "英语", "ko": "韩语", "ja": "日语", "zh": "简体中文", "zh-TW": "繁体中文" },
+      "localModel": "默认模型", "localModelText": "用于没有单独选择模型的语言。", "localLanguages": { "ja": "日语", "en": "英语", "zh": "中文" },
+      "advised": "{name}（推荐）", "sameModel": "与默认相同", "notHere": "未下载", "instead": "所选模型不存在，因此使用 {name} 翻译。",
+      "localNote": "根据漫画的语言选择模型。自动检测时，由识别到的文字决定。", "manageModels": "管理模型",
+      "here": "在这台电脑上翻译", "cloud": "使用在线服务翻译", "chatgptModel": "ChatGPT 模型", "chatgptEffort": "ChatGPT 思考强度", "antigravityModel": "Gemini 模型", "antigravityEffort": "Gemini 思考强度",
+      "model": "模型", "olderModels": "旧模型", "askingModels": "正在读取此账号可用的模型", "effort": "思考强度", "effortText": "强度越高，思考越久。速度会变慢，也会消耗更多额度。", "noEffort": "此模型不能选择思考强度。",
+      "ways": {
+        "ollama": "本地 AI", "ollamaText": "使用已下载的模型翻译。免费，台词不会离开这台电脑。",
+        "libretranslate": "轻量翻译", "libretranslateText": "LibreTranslate，适合配置较低的电脑，质量较低。",
+        "chatgpt": "ChatGPT 订阅", "chatgptText": "使用 ChatGPT 账号登录，消耗订阅的使用额度。",
+        "antigravity": "Gemini 订阅", "antigravityText": "使用这台电脑上安装的 Google Antigravity CLI，消耗订阅的使用额度。"
+      },
+      "efforts": { "": "模型默认", "none": "不思考", "minimal": "最低", "low": "低", "medium": "中", "high": "高", "xhigh": "很高", "max": "最高" },
+      "status": { "ready": "可用", "not_installed": "未安装", "not_running": "未运行", "missing_model": "没有模型", "signed_out": "需要登录", "unauthorized": "需要许可", "error": "需要检查" },
+      "consent": "从图片中识别的文字会发送给 {to}，图片不会发送。", "improves": "Google 可能会使用这些文字改进产品，也可能有人查看内容。可以在 Antigravity 的设置中关闭。",
+      "shares": "会与您的其他用途共用订阅额度。请只在自己的电脑上由本人使用。", "agree": "同意并使用",
+      "alsoSends": "所安装的程序可能还会发送 Windows 版本、工作文件夹路径等信息，该路径中包含 Windows 用户名。",
+      "sendsTo": { "chatgpt": "OpenAI（ChatGPT）", "antigravity": "Google（Gemini）" },
+      "signIn": "登录", "signOut": "退出登录", "signedOut": "已退出登录。",
+      "notRevoked": "已在这台电脑上退出登录，但没有收到 OpenAI 的确认。请在 ChatGPT 的设置中解除与本应用的连接。",
+      "inBrowser": "请在浏览器中完成登录。", "inConsole": "请在浏览器中完成登录。如果浏览器显示代码，请粘贴到打开的黑色窗口中。",
+      "setup": "查看安装方法", "setupText": { "antigravity": "请先安装 Antigravity CLI（agy）。" },
+      "chatgptGo": "使用 ChatGPT 继续", "chatgptAsk": "登录后，可以在本应用中使用您的 ChatGPT 订阅翻译。", "chatgptAgain": "上次使用的账号：{account}",
+      "otherAccount": "使用其他账号", "chatgptNoPlan": "您没有允许本应用使用 ChatGPT 订阅，因此无法翻译。请重新登录并允许。",
+      "welcome": "正在使用 ChatGPT 订阅", "welcomeText": "本应用使用您的 ChatGPT 订阅翻译。用量可以在 ChatGPT 的设置中管理。", "gotIt": "知道了",
+      "usesPlan": "正在使用 ChatGPT 订阅", "usage": "管理用量",
+      "problems": {
+        "denied": "登录已取消或未被允许。", "timeout": "登录超过 5 分钟，已停止。请重试。",
+        "refused": "OpenAI 没有接受登录。请稍后重试。", "incomplete": "登录没有完成。请重试。",
+        "not_verified": "无法验证登录信息，因此没有使用。请检查电脑的时间是否正确。", "unreachable": "无法连接 OpenAI。请检查网络连接。",
+        "other_account": "这不是上次使用的账号。如需使用此账号，请点击“使用其他账号”。", "not_saved": "无法在这台电脑上保存登录信息。"
+      },
+      "more": "翻译方式",
+      "backgroundText": "对话框以外的文字", "backgroundTextText": "拟声词、招牌和画面上的台词。不翻译的文字保持原样，速度可能更快。",
+      "backgrounds": { "large": "仅大字（推荐）", "all": "全部翻译", "none": "不翻译" },
+      "restoreBackground": "背景修复", "restoreBackgroundText": "由 AI 补画擦除文字的地方。关闭后会用周围的颜色填充，速度更快，但可能留下痕迹。",
+      "continueOnPageTurn": "继续翻译", "continueOnPageTurnText": "在翻译过一次的标签页中，翻页或滚动后会继续翻译新的页面。",
+      "freshForgetsNames": "从头翻译时不使用已学到的人名", "freshForgetsNamesText": "不使用已保存的翻译、重新翻译页面时，不使用尚未确认的人名。",
+      "fallbackEnabled": "失败时改用其他方式", "fallbackEnabledText": "所选方式无法使用时，改用这台电脑上的其他方式翻译。",
+      "mangaMode": "按漫画识别", "mangaModeText": "针对竖排文字、小字和对话框进行识别。只有在识别漫画以外的图片效果不好时才需要关闭。",
+      "minConfidence": "判定为文字的标准", "minConfidenceText": "调低可以翻译较淡的文字，调高可以减少误识别。",
+      "sites": "打开后自动翻译的网站", "dropSite": "移除", "noSites": "还没有", "noSitesText": "在 Chrome 中点击扩展程序按钮，即可添加当前网站。"
+    },
+    "link": {
+      "title": "在 Chrome 中添加扩展程序", "intro": "Chrome 不允许应用代为安装扩展程序，因此需要您自己添加一次。",
+      "step1": "打开开发者模式", "step1Text": "位于打开的页面右上角。",
+      "step2": "点击“加载未打包的扩展程序”", "step2Text": "打开后按钮会出现在左上角。",
+      "step3": "粘贴地址并选择文件夹", "step3Text": "点击“打开 Chrome”会复制文件夹地址。",
+      "picDev": "开发者模式", "picExtensions": "扩展程序", "picLoad": "加载未打包的扩展…", "picSelect": "选择文件夹",
+      "openChrome": "打开 Chrome", "copyPath": "复制文件夹地址", "openFolder": "打开文件夹",
+      "waiting": "正在等待扩展程序。选择文件夹后会自动连接，此页面也会随之切换。",
+      "trouble": "重新连接", "troubleText": "请先创建新的连接，一分钟内会自动重新连接。如果仍然不行，请在 Chrome 的扩展程序页面删除本扩展，然后按照上面的步骤重新添加。", "makeCode": "创建新的连接",
+      "done": "Chrome 已连接", "doneText": "在 Chrome 中打开漫画，然后在应用主页点击“开始翻译”。以后会自动连接。", "home": "前往主页"
+    },
+    "disk": {
+      "title": "存储空间", "measuring": "正在计算大小。", "total": "本应用共使用 {size}。",
+      "engine": "翻译引擎", "engineText": "识别文字的程序和库",
+      "models": "识别和背景模型", "modelsText": "识别原文，并重新绘制擦除文字的地方",
+      "fonts": "字体", "fontsText": "可以在“字体”页面删除",
+      "ollama": "本地 AI", "ollamaText": "运行下列翻译模型的程序 Ollama", "ollamaGet": "下载约 {size}，包含适合这台电脑的模型",
+      "getModel": "将下载约 {size}。", "usedFor": "用于：{languages}",
+      "sureModel": "将删除 {size}。如需再次使用，需要重新下载。", "sureUsed": "使用此模型的语言将改用 {name} 翻译。", "sureLast": "删除后，这台电脑上将没有翻译模型。",
+      "libretranslate": "轻量翻译", "libretranslateText": "适合低配置电脑的 LibreTranslate", "libretranslateGet": "下载约 1GB",
+      "unused": "其他配置的文件", "unusedText": "在“设置”中切换回来时，无需重新下载即可使用",
+      "downloads": "安装后剩余的文件", "downloadsText": "删除后不影响翻译",
+      "translations": "已保存的翻译", "translationsText": "删除后，以前看过的页面需要重新翻译",
+      "install": "下载", "remove": "删除", "cancel": "取消", "small": "小于 1MB", "version": "版本 {version}",
+      "sureOllama": "将删除程序和所有已下载的翻译模型（{size}）。如需再次使用，需要重新下载。模型：{models}",
+      "sureUnused": "将删除 {size}。切换到其他配置时需要重新下载，不影响现在的配置。",
+      "sure": "将删除 {size}，且无法恢复。",
+      "removed": "已删除。", "starting": "正在准备下载。", "keepOpen": "下载期间请不要关闭窗口。"
+    },
+    "set": {
+      "title": "设置", "idle": "空闲时释放内存", "idleText": "最后一次翻译后经过这段时间，就会卸载模型。之后的第一页需要重新加载模型，因此会慢一些。如需立即释放，请在主页点击“卸载模型”。时间设得越长，显存被占用得越久，玩游戏时请关闭翻译。更改翻译方式后，不再使用的模型会立即卸载。识别和擦除文字始终在这台电脑上进行。",
+      "idleTimes": { "90": "90 秒后", "300": "5 分钟后（推荐）", "900": "15 分钟后", "0": "不释放" },
+      "update": "自动更新识别模型", "updateText": "有新版本时，会在下次翻译时下载。",
+      "chrome": "Chrome", "logs": "日志", "logsText": "用于查找错误原因的文件。", "openFolder": "打开文件夹",
+      "restart": "重启翻译引擎", "restartText": "翻译卡住不动时使用。", "restartButton": "重启", "version": "版本",
+      "on": "开", "off": "关",
+      "language": "界面语言", "languageText": "应用、Chrome 扩展程序和提示信息的语言。要翻译成的语言请在“翻译设置”中选择。Chrome 会在一分钟内更新。",
+      "follow": "同时更改翻译语言",
+      "followText": "更改上面的语言时，是否把漫画的翻译语言也改成同一种语言。",
+      "followChoices": {"ask": "每次询问", "always": "始终一起更改", "never": "不更改"},
+      "followAsk": "要把翻译语言也改成{name}吗？",
+      "followNow": "目前漫画会翻译成{name}。",
+      "followKeep": "以后都使用此选择",
+      "followKeepText": "下次不再询问，可以在“设置”中更改。",
+      "followed": "现在漫画会翻译成{name}。",
+      "yes": "是",
+      "no": "否"
+    },
+    "done": { "copyPath": "已复制文件夹地址。", "openChrome": "已打开 Chrome 并复制了文件夹地址。", "newCode": "已创建新的连接，一分钟内会自动连接。", "restart": "正在重启翻译引擎。", "freed": "已卸载模型并释放内存。下次翻译时会重新加载。", "installed": "安装完成。" },
+    "error": {
+      "switch_failed": "无法开启或关闭翻译。请稍后重试。",
+      "free_failed": "无法卸载模型。如果正在翻译，请等待完成后重试。",
+      "restart_failed": "无法重启翻译引擎。",
+      "chrome_missing": "没有找到 Chrome。请在 Chrome 的地址栏中输入 chrome://extensions。",
+      "folder_failed": "无法打开文件夹。", "copy_failed": "无法复制。", "code_failed": "无法创建新的连接。",
+      "model_address": "这不是 Hugging Face 的模型地址。地址以 https://huggingface.co/ 开头。",
+      "model_missing": "没有找到模型，请检查地址。如果需要登录才能看到，请在浏览器中下载文件，然后通过“选择文件”添加。",
+      "model_gated": "此模型需要登录或作者的许可。请在浏览器中下载文件，然后通过“选择文件”添加。",
+      "model_no_gguf": "此地址中没有可用的 GGUF 文件。请查找名称中带有 GGUF 的地址。",
+      "model_not_gguf": "不是 GGUF 文件，或文件已损坏。", "model_not_text": "此模型不能生成文字，无法用于翻译。",
+      "model_unreachable": "无法连接 Hugging Face。请检查网络连接。", "model_failed": "无法检查模型。{detail}",
+      "save_failed": "无法保存设置。", "install_busy": "正在进行其他安装。请等待完成后重试。",
+      "remove_failed": "无法删除。如果正在翻译，请等待完成后重试。", "install_failed": "安装失败。{detail}",
+      "page_failed": "无法打开浏览器。", "font_failed": "无法读取字体。", "file_failed": "不是人名词典文件，或该位置无法写入。"
+    },
+    "when": { "today": "今天 {time}" }
+  },
+  "extension": {
+    "about": { "name": "FloraTL - 漫画图片翻译", "description": "通过本地服务器翻译网页图片中的文字，并显示在原来的位置。" },
+    "popup": {
+      "on": "翻译已开启", "off": "翻译已关闭", "onText": "关闭后会停止当前的翻译并卸载所有模型。", "offText": "重新开启之前不会加载模型，自动翻译也会暂停。",
+      "images": "翻译屏幕上的图片", "direction": "阅读方向", "ltr": "从左上开始（条漫、国漫）", "rtl": "从右上开始（日本漫画）", "site": "打开此网站时始终自动翻译",
+      "fresh": "从头重新翻译", "select": "翻译选定区域", "onlyImages": "只翻译图片中的文字，网页上的普通文字保持不变。", "toggle": "切换原文 / 译文", "cancel": "取消",
+      "checking": "正在检查服务器…", "way": "翻译方式：{name}", "inApp": "翻译方式、语言等设置在应用中更改。", "openSettings": "在应用中打开设置", "connection": "检查连接",
+      "saved": "已保存。", "turningOn": "正在开启翻译…", "turningOff": "正在停止翻译并卸载模型…", "ready": "准备就绪", "isOff": "翻译已关闭。", "starting": "正在开始…", "done": "已完成。"
+    },
+    "options": {
+      "title": "FloraTL 设置", "heading": "与应用的连接", "connecting": "正在连接应用…", "inApp": "翻译方式、语言、自动翻译等设置以及作品和人名，都在应用中更改。", "advanced": "高级：不使用应用、只运行服务器时", "address": "服务器地址", "code": "连接码", "save": "保存并检查连接",
+      "connected": "已连接到应用。请在 Chrome 中打开漫画，然后在应用中点击“开始翻译”。", "saved": "已保存并连接到服务器。", "opened": "已打开应用窗口。"
+    },
+    "names": {
+      "title": "人名候选", "count": "{n} 个人名候选", "hint": "选择译名并保存后，此作品会一直使用该译名。", "none": "翻译时发现的人名会显示在这里。", "more": "再显示 {n} 个", "manage": "在应用中管理人名",
+      "undo": "撤销", "undone": "已将 {name} 恢复为候选。", "seen": "出现 {n} 次", "type": "自己输入", "typeFor": "输入 {name} 的{language}译名", "register": "保存", "registered": "已保存 {name} → {target}。",
+      "notName": "不是人名", "dropped": "已将 {name} 从候选中移除。", "source": "原文人名（例如：松葉）", "target": "{language}译名", "targetExample": "{language}译名（例如：{example}）", "add": "添加", "addMissing": "添加列表中没有的人名", "both": "请同时输入原文和{language}译名。",
+      "ask": "为不知道读音的人名推荐译名", "asking": "正在询问翻译模型…", "check": "推荐可能有误，请确认后再保存。"
+    },
+    "page": {
+      "read": "放大阅读译文", "large": "放大阅读", "closeLarge": "关闭放大阅读", "largeText": "原来的位置保持不变，用大字显示译文。", "translation": "查看译文", "original": "查看原文", "tip": "译文：{text}",
+      "noImages": "屏幕上没有可翻译的图片。请滚动到能看到图片的位置后重试。", "noComic": "没有看到打开的漫画。打开漫画后即可翻译。其他图片请选定区域翻译。", "noLetters": "没有在图片中找到文字。请选定图片区域后重试。"
+    },
+    "error": {
+      "openPage": "请打开要翻译的网页。", "reload": "请刷新页面后重新打开。", "notConnected": "未连接到应用。请查看应用中的“连接 Chrome”页面。", "notRunning": "无法连接本地服务器。", "request": "请求失败（{status}）",
+      "lost": "与本地服务器的连接已断开。", "incomplete": "没有完整收到译文。", "failed": "翻译失败。", "openComic": "请在 Chrome 中打开要翻译的漫画后重试。", "noTab": "没有找到要翻译的标签页。",
+      "notHere": "扩展程序不能在此页面使用。请打开普通网站（https:// 或 http://）后重试。", "otherTab": "不会截取其他标签页。请将要翻译的标签页切换到最前面后重试。",
+      "canvas": "无法读取漫画的原始图片。请刷新页面后重试。", "offScreen": "要截取的区域在屏幕之外。", "capture": "无法截取图片。"
+    }
+  },
+  "messages": {
+    "translationOff": "翻译已关闭。请在扩展程序或应用中重新开启。",
+    "api": {
+      "noWindow": "无法打开应用窗口。请启动 FloraTL。", "isOff": "翻译已关闭。", "modelSilent": "翻译模型没有响应。", "imageTooLarge": "图片文件太大。", "tooManyPixels": "图片分辨率过高。",
+      "needsConsent": "向 {service} 发送文字需要您的同意。请在应用的“翻译设置”中重新选择翻译方式。", "cancelled": "已取消翻译。", "failed": "翻译图片时出现错误。", "turnedOn": "已开启翻译。模型会在翻译时加载。", "turnedOff": "已关闭翻译。重新开启之前不会加载模型。",
+      "wrongCode": "连接码不正确。", "readerFailed": "无法加载识别模型：{model}", "readersBusy": "所有识别模型都在使用中，无法加载新的模型。"
+    },
+    "local": {
+      "notRunning": "{service} 没有运行。", "timeout": "{service} 响应超时。", "failed": "向 {service} 发送的请求失败。", "broken": "{service} 的回答中途中断。", "noModel": "Ollama 中没有此模型：{model}", "memory": "运行 Ollama 的内存不足。",
+      "libreLanguage": "LibreTranslate 没有此语言组合的模型。", "unsupported": "此模型不能正确回答翻译请求，无法使用。请在应用的“翻译设置”中选择其他模型。"
+    },
+    "cli": {
+      "notInstalled": "没有安装 {service}。", "notStarted": "无法启动 {service}。", "timeout": "{service} 响应超时。", "outdated": "安装的 {service} 版本过旧。请更新后重试。",
+      "limit": "已达到 {service} 订阅的使用上限。请等待额度恢复，或选择其他翻译方式。", "signIn": "需要登录 {service}。请在应用的“翻译设置”中点击“登录”。",
+      "wrongModel": "所选的 {service} 模型无法使用。请在应用的“翻译设置”中选择其他模型。", "noAnswer": "没有收到 {service} 的译文。", "noModelList": "没有收到 {service} 的模型列表。",
+      "geminiModels": "无法读取 Gemini 的模型列表。请确认已登录 Antigravity CLI，并尝试更新。"
+    },
+    "chatgpt": {
+      "seeApp": "请在应用中查看登录结果。可以关闭此标签页。", "onlySignIn": "此地址只用于登录。", "signIn": "需要登录 ChatGPT。请在应用的“翻译设置”中登录。", "allowPlan": "没有允许使用 ChatGPT 订阅。请在应用的“翻译设置”中允许。",
+      "signedOut": "已退出 ChatGPT。", "ended": "ChatGPT 登录已失效。请在应用的“翻译设置”中重新登录。", "notRenewed": "无法续期 ChatGPT 登录。", "unreachable": "无法连接 OpenAI。",
+      "limit": "已达到 ChatGPT 的使用上限。请在应用的“翻译设置”中点击“管理用量”查看。", "notEligible": "此 ChatGPT 账号或订阅不能在本应用中使用。", "notVerified": "ChatGPT 登录未通过验证。请在应用的“翻译设置”中重新登录。",
+      "refused": "OpenAI 没有允许此请求，可能是地区或账号受到限制。", "wrongEffort": "所选的 ChatGPT 模型不支持此思考强度。请在应用的“翻译设置”中选择其他强度。", "busy": "ChatGPT 暂时无法使用。请稍后重试。", "broken": "ChatGPT 的回答中途中断，或无法连接 OpenAI。"
+    },
+    "font": {
+      "offline": "无法下载字体。请检查网络连接后重试。", "changed": "下载的字体与检查过的不一致，因此没有添加。", "tooLarge": "字体文件太大，最大支持 30MB。", "damaged": "无法作为字体读取。请选择 TTF 或 OTF 文件。",
+      "installedOnly": "提供方只允许此字体安装在 Windows 中使用。请先安装，然后通过“选择 Windows 字体”选择。"
+    },
+    "names": {
+      "needsBoth": "保存人名需要原文和译名。", "oneLine": "人名中不能包含换行或控制字符。", "noWork": "没有找到作品。", "needsAddress": "需要作品或页面的网址。", "addressTaken": "此网址属于其他作品。请先在该作品中解除。",
+      "pageTaken": "此页面属于其他作品。", "nothingToUndo": "没有可以撤销的内容。", "sameWork": "作品不能与自身合并。", "wrongFile": "不支持此人名词典文件。"
+    },
+    "install": {
+      "step": "安装 {percent}% · {text}", "line": "安装 {percent}% · {text}", "stepDone": "安装 {percent}% · {text}：完成", "models": "安装 {percent}% · 正在下载并准备 {service} 的模型", "uv": "Python 安装工具", "python": "本应用专用的 Python 3.12", "libre": "LibreTranslate 组件",
+      "ended": "{service} 在启动过程中退出。", "startTimeout": "{service} 启动超时。", "timeout": "安装超时。日志：{path}", "failed": "安装命令失败。详细信息：{path}", "modelFailed": "无法准备翻译模型：{detail}",
+      "otherModel": "登记的模型与下载的文件不一致，因此不使用。", "busy": "正在安装其他本地引擎。"
+    }
+  },
+  "setup": {
+    "shortcut": "创建桌面快捷方式", "open": "立即打开",
+    "removeModels": "是否同时删除已下载的翻译引擎和模型（约 9GB）？\n保留的话，重新安装时无需再次下载。",
+    "removeData": "是否同时删除人名词典、已保存的翻译和设置？\n删除后无法恢复。"
+  }
+}

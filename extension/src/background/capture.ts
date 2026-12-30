@@ -2,6 +2,7 @@ import type {
   CaptureRect, CaptureSelection, ImageRegion, LayoutShape, NativeCanvasCapture, PartialTranslation,
 } from "../shared/types";
 import { intersect } from "../content/imageTargets";
+import { texts } from "../shared/texts";
 
 export const PAGE_CAPTURE_GUTTER = 48;
 
@@ -36,15 +37,15 @@ export function picturesInReadingOrder(
 }
 
 export async function stitchNativeCanvasCapture(capture: NativeCanvasCapture): Promise<CroppedCapture> {
-  if (!capture.pages.length) throw new Error("원본 만화 캔버스를 찾지 못했습니다.");
+  if (!capture.pages.length) throw new Error(texts().error.canvas);
   const bitmaps = await Promise.all(capture.pages.map(async page => {
     if (!/^data:image\/png;base64,/.test(page.image_data_url)) {
-      throw new Error("원본 만화 캔버스 형식이 올바르지 않습니다.");
+      throw new Error(texts().error.canvas);
     }
     const bitmap = await createImageBitmap(await (await fetch(page.image_data_url)).blob());
     if (bitmap.width !== page.pixel_width || bitmap.height !== page.pixel_height) {
       bitmap.close();
-      throw new Error("원본 만화 캔버스의 해상도가 일치하지 않습니다.");
+      throw new Error(texts().error.canvas);
     }
     return bitmap;
   }));
@@ -55,7 +56,7 @@ export async function stitchNativeCanvasCapture(capture: NativeCanvasCapture): P
       + (separatedPages ? PAGE_CAPTURE_GUTTER * (bitmaps.length - 1) : 0);
     const canvas = new OffscreenCanvas(outputWidth, outputHeight);
     const context = canvas.getContext("2d");
-    if (!context) throw new Error("원본 만화 캔버스를 처리할 수 없습니다.");
+    if (!context) throw new Error(texts().error.canvas);
     context.fillStyle = "rgb(127, 127, 127)";
     context.fillRect(0, 0, outputWidth, outputHeight);
 
@@ -111,7 +112,7 @@ export async function cropCapture(
     .filter((rect): rect is CaptureRect => rect !== null);
   if (!sourceRects.length) {
     bitmap.close();
-    throw new Error("캡처할 이미지 영역이 화면 밖에 있습니다.");
+    throw new Error(texts().error.offScreen);
   }
 
   const separatedPages = sourceRects.length > 1;
@@ -123,7 +124,7 @@ export async function cropCapture(
   const context = canvas.getContext("2d");
   if (!context) {
     bitmap.close();
-    throw new Error("이미지 캡처를 처리할 수 없습니다.");
+    throw new Error(texts().error.capture);
   }
   // Gray gutters separate pages without looking like a speech-balloon white
   // component or a black manga glyph to the OCR/background classifiers.

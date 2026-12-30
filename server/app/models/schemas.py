@@ -27,13 +27,6 @@ class ProviderStatus(BaseModel):
     model: str | None = None
 
 
-class LanguageInfo(BaseModel):
-    code: str
-    name: str
-    group: str
-    core: bool = False
-
-
 class TranslationItem(BaseModel):
     id: str = Field(min_length=1, max_length=200)
     text: str = Field(min_length=1, max_length=10_000)
@@ -67,9 +60,9 @@ class TextTranslationRequest(BaseModel):
     @model_validator(mode="after")
     def validate_total_size(self):
         if sum(len(item.text) for item in self.items) > 100_000:
-            raise ValueError("전체 번역 텍스트가 100,000자를 초과합니다.")
+            raise ValueError("More than 100,000 characters")
         if self.provider in CLOUD_RECIPIENTS and not self.cloud_consent:
-            raise ValueError(f"{CLOUD_RECIPIENTS[self.provider]} 전송 동의가 필요합니다.")
+            raise ValueError(f"The user has not agreed to send text to {CLOUD_RECIPIENTS[self.provider]}")
         return self
 
 

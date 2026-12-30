@@ -9,7 +9,7 @@ const SHARED = [
 ] as const satisfies readonly (keyof SharedSettings)[];
 
 async function remember(answer: SharedAnswer): Promise<SharedAnswer> {
-  const copy = await getSettings(), next = { ...answer.settings, translationEnabled: answer.translationEnabled, ...(answer.letters && { letters: answer.letters }) };
+  const copy = await getSettings(), next = { ...answer.settings, translationEnabled: answer.translationEnabled, ...(answer.letters && { letters: answer.letters }), ...(answer.interfaceLanguage && { interfaceLanguage: answer.interfaceLanguage }) };
   const changed = Object.entries(next).filter(([name, value]) => JSON.stringify(value) !== JSON.stringify(copy[name as keyof typeof next]));
   if (changed.length) await saveSettings(Object.fromEntries(changed));
   return answer;

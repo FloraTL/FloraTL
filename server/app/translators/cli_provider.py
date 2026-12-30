@@ -32,7 +32,6 @@ LIMIT = re.compile(r"\blimit\b|quota|too many requests|\b429\b", re.IGNORECASE)
 OUTDATED = re.compile(r"unknown option", re.IGNORECASE)
 LOGIN = re.compile(r"log ?in|logged out|authenticat|unauthori[sz]ed|oauth|\b401\b", re.IGNORECASE)
 MODEL = re.compile(r"(selected|invalid) model|model.{0,80}(not (exist|found|available|recognized)|access)", re.IGNORECASE)
-LOGIN_HINT = "앱의 번역 설정에서 로그인을 누르세요."
 
 
 class CLIProvider(PromptedProvider):
@@ -77,7 +76,7 @@ class CLIProvider(PromptedProvider):
 
     @property
     def display_name(self) -> str:
-        return f"{self.service} 구독"
+        return self.service
 
     @property
     def model_name(self) -> str:
@@ -90,7 +89,7 @@ class CLIProvider(PromptedProvider):
     def installed_program(self) -> str:
         program = self.program()
         if not program:
-            raise ProviderError("not_installed", f"{self.service} 프로그램이 설치되지 않았습니다.", 422)
+            raise ProviderError("not_installed", "cli.notInstalled", 422, service=self.service)
         return program
 
     async def _output(self, command: list[str], text: str = "", timeout: float = 15) -> tuple[int, list[str]]:
@@ -104,13 +103,13 @@ class CLIProvider(PromptedProvider):
             return ProviderStatus(provider_id=self.provider_id, display_name=self.display_name, status=state, message=message, model=self.model_name)
         program = await asyncio.to_thread(self.program)
         if not program:
-            return status("not_installed", f"{self.service} 프로그램이 설치되지 않음")
+            return status("not_installed", "Not installed")
         try:
             login = await self.signed_in(program)
         except Exception:
             logger.warning("Could not check the %s login", self.provider_id, exc_info=True)
-            return status("unavailable", "로그인 상태를 확인하지 못함")
-        return status("ready", login) if login else status("signed_out", LOGIN_HINT)
+            return status("unavailable", "The login could not be checked")
+        return status("ready", login) if login else status("signed_out", "Not signed in")
 
     async def signed_in(self, program: str, seconds: float = 60) -> str | None:
         """The login, asked for again when what is known is older than ``seconds``."""
@@ -131,7 +130,7 @@ class CLIProvider(PromptedProvider):
         try:
             return CLIProcess(command, self.folder, self.environment())
         except OSError as exc:
-            raise ProviderError("unavailable", f"{self.service} 프로그램을 실행하지 못했습니다.") from exc
+            raise ProviderError("unavailable", "cli.notStarted", service=self.service) from exc
 
     async def prepare(self) -> None:
         """Start the program while OCR runs; it sends nothing until it is asked."""
@@ -180,7 +179,7 @@ class CLIProvider(PromptedProvider):
         try:
             code = await process.ask(self.request(message), on_line, self.timeout)
         except TimeoutError as exc:
-            raise ProviderError("unavailable", f"{self.service} 응답 시간이 초과되었습니다.", 504) from exc
+            raise ProviderError("unavailable", "cli.timeout", 504, service=self.service) from exc
         if answer.error or code or not answer.finished:
             raise self._failure(answer.error or process.errors)
         self.last_answers.append(answer)
@@ -189,14 +188,14 @@ class CLIProvider(PromptedProvider):
     def _failure(self, reason: str) -> ProviderError:
         logger.warning("%s failed: %s", self.provider_id, reason.strip()[-500:] or "no answer")
         if OUTDATED.search(reason):
-            return ProviderError("unavailable", f"설치된 {self.service} 프로그램이 오래되었습니다. 업데이트한 뒤 다시 시도하세요.")
+            return ProviderError("unavailable", "cli.outdated", service=self.service)
         if LIMIT.search(reason):
-            return ProviderError("rate_limited", f"{self.display_name}의 사용 한도에 도달했습니다. 한도가 풀리거나 다른 번역 방식을 고르면 계속할 수 있습니다.", 429)
+            return ProviderError("rate_limited", "cli.limit", 429, service=self.service)
         if LOGIN.search(reason):
-            return ProviderError("signed_out", f"{self.service} 로그인이 필요합니다. {LOGIN_HINT}", 401)
+            return ProviderError("signed_out", "cli.signIn", 401, service=self.service)
         if MODEL.search(reason):
-            return ProviderError("missing_model", f"고른 {self.service} 모델을 쓸 수 없습니다. 앱의 번역 설정에서 다른 모델을 고르세요.", 422)
-        return ProviderError("unavailable", f"{self.service}에서 번역을 받지 못했습니다.")
+            return ProviderError("missing_model", "cli.wrongModel", 422, service=self.service)
+        return ProviderError("unavailable", "cli.noAnswer", service=self.service)
 
 
 class ProgramSignIn:

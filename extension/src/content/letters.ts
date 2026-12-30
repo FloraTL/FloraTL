@@ -12,10 +12,12 @@ const MOST_ENLARGED = 1.35;
  * reach where there is room; `smaller` is the share of the found size that is used.
  */
 let drawn = { fonts: USUAL_FONTS, weight: "600", larger: 1, smaller: 1 };
-let wanted = "";
-const files = new Map<string, Promise<string>>();
+let wanted = "", language = "ko";
+const files = new Map<string, Promise<void>>();
 
 export const letters = () => drawn;
+/** The language of the translations, as HTML names it. */
+export const writtenIn = () => language;
 
 /** How high the letters are drawn, in hundredths of the font size: above and below their line. */
 function drawnHeights(fonts: string, weight: number, sample: string[]): { above: number; below: number }[] {
@@ -41,7 +43,7 @@ function middle(name: string, weight: number): { ascentOverride: string; descent
 }
 
 /** A page may forbid fonts from elsewhere, so the program's file comes as a message, not as an address. */
-async function load({ key, weight, weights }: Letters): Promise<string> {
+async function load({ key, weight, weights }: Letters): Promise<void> {
   const answer = await chrome.runtime.sendMessage({ type: "FONT_FILE", key } satisfies RuntimeMessage);
   if (!answer?.data) throw new Error(answer?.error?.message ?? "no font");
   const data = Uint8Array.from(atob(answer.data), letter => letter.charCodeAt(0)).buffer;
@@ -50,17 +52,18 @@ async function load({ key, weight, weights }: Letters): Promise<string> {
   const room = middle(`${name}-size`, weight);
   document.fonts.delete(first);
   document.fonts.add(await new FontFace(name, data, { weight: weights, ...room }).load());
-  return `"${name}", ${USUAL_FONTS}`;
 }
 
 /** Whether the translations on the page have to be drawn again. */
 export async function useLetters(chosen: Letters): Promise<boolean> {
   const asked = wanted = JSON.stringify(chosen);
-  let fonts = chosen.family ? `"${chosen.family}", ${USUAL_FONTS}` : USUAL_FONTS;
+  const usual = chosen.usual || USUAL_FONTS, first = chosen.key ? `wit-${chosen.key}` : chosen.family;
+  const fonts = first ? `"${first}", ${usual}` : usual;
+  language = chosen.language || "ko";
   if (chosen.key) {
     const name = `${chosen.key} ${chosen.weight}`;
     if (!files.has(name)) files.set(name, load(chosen));
-    try { fonts = await files.get(name)!; }
+    try { await files.get(name)!; }
     catch (error) {
       // What is on the page stays readable; the next page tries again.
       console.warn("Font could not be loaded", error);

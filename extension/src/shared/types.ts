@@ -26,11 +26,15 @@ export interface Settings extends SharedSettings {
   /** Copy of the server's switch, so that open tabs stay quiet while it is off. */
   translationEnabled: boolean;
   letters: Letters;
+  /** Of the texts; empty until the program was asked. */
+  interfaceLanguage: string;
 }
 /** `version` is that of the extension the program put on the disk. */
-export interface SharedAnswer { settings: SharedSettings; imported: boolean; translationEnabled: boolean; version: string; letters?: Letters }
+export interface SharedAnswer { settings: SharedSettings; imported: boolean; translationEnabled: boolean; version: string; letters?: Letters; interfaceLanguage?: string }
 /** How translations are drawn: with a font file of the program (`key`), a font of Windows (`family`) or the usual one. */
-export interface Letters { key: string; family: string; weights: string; weight: number; scale: number }
+export interface Letters { key: string; family: string; weights: string; weight: number; scale: number;
+  /** For the language of the translations: its fonts and its name in HTML. */
+  usual?: string; language?: string }
 
 export interface BackgroundPatch {
   box: CaptureRect;

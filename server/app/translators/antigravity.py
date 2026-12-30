@@ -80,7 +80,7 @@ class AntigravityProvider(CLIProvider):
         try:
             code, output = await self._output([program, "models"], timeout=25)
         except (OSError, TimeoutError) as exc:
-            raise ProviderError("unavailable", "Antigravity CLI에서 모델 목록을 받지 못했습니다.") from exc
+            raise ProviderError("unavailable", "cli.noModelList", service="Antigravity CLI") from exc
         found: dict[str, dict[str, object]] = {}
         for line in output:
             # gemini-helium-low<tab>Gemini Helium (Low). Models of other companies have terms of their own,
@@ -92,7 +92,7 @@ class AntigravityProvider(CLIProvider):
             if listed[2]:
                 model["efforts"] = sorted({*model["efforts"], listed[2]}, key=EFFORTS.index)
         if code or not found:
-            raise ProviderError("invalid_response", "Gemini 모델 목록을 읽지 못했습니다. Antigravity CLI에 로그인했는지 확인하고 업데이트해 보세요.")
+            raise ProviderError("invalid_response", "cli.geminiModels")
         if not self._choice()[0]:
             first = next(iter(found.values()))
             efforts = first["efforts"]
@@ -119,7 +119,7 @@ class AntigravityProvider(CLIProvider):
     async def _find_login(self, program: str) -> str | None:
         # The answer also holds the account's address, which is neither used nor logged.
         code, _ = await self._output([program, "login", "--status"])
-        return None if code else "Google 로그인됨"
+        return None if code else "Signed in to Google"
 
     async def prepare(self) -> None:
         if not self._choice()[0]:
