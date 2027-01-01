@@ -200,6 +200,11 @@ class OllamaProvider:
         content = response.json().get("message", {}).get("content", "")
         return json.loads(content)
 
+    @property
+    def takes_idioms_literally(self) -> bool:
+        """Measured with Hy-MT3; others are asked about the text as it is."""
+        return is_hy_mt3(self.model_name)
+
     @staticmethod
     def _detect_source_language(text: str) -> str:
         if any("\uac00" <= character <= "\ud7a3" for character in text):

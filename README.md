@@ -88,7 +88,7 @@ You do not need a graphics card. The app picks a setup that suits your PC during
 
 ### 1. Install the app
 
-1. Download `FloraTL-<version>-Setup.exe` from [Releases](https://github.com/Floranslate/Floranslate/releases/latest), run it and choose your language. It does not need administrator rights. To use Floranslate without installing it, extract `FloraTL-<version>-Windows-x64.zip` into a new folder and run `FloraTL.exe`.
+1. Download `Floranslate-<version>-Setup.exe` from [Releases](https://github.com/Floranslate/Floranslate/releases/latest), run it and choose your language. It does not need administrator rights. To use Floranslate without installing it, extract `Floranslate-<version>-Windows-x64.zip` into a new folder and run `Floranslate.exe`.
 2. In the app, press **Install everything**. This downloads the text reader, its models and the local AI. If you close the app or lose your connection, the download picks up where it left off.
 
 Everything is stored in `%LOCALAPPDATA%\WebImageTranslator`.
@@ -118,7 +118,9 @@ The extension now connects to the app automatically. It is updated together with
 | Translate a favorite site as soon as it opens | `Always translate this site on opening` in the popup |
 | Decide how a name is spelled, separately for each language you translate into | `Suggested names` in the popup, or `Works & names` in the app |
 | Choose the model and effort of ChatGPT or Gemini | `Translation` → `Model`, `Effort` in the app |
-| Choose whether to translate sound effects and signs | `Translation` → `Text outside balloons` in the app |
+| Translate sound effects drawn on the artwork of Japanese comics (off by default) | `Translation` → `Translate sound effects` in the app |
+| Choose whether to translate signs and other text outside balloons | `Translation` → `Text outside balloons` in the app |
+| Choose whether to use the dictionary of Japanese idioms and greetings (on by default, local AI into Korean only) | `Translation` → `Japanese phrase dictionary` in the app |
 | Choose whether AI redraws the picture where letters were erased | `Translation` → `Repaint the background` in the app |
 | Change the language of the app and the extension | `Settings` → `Language` in the app. It asks whether to change the translation language too |
 | Unload the models from the graphics card when you are done reading | `Unload models` on the home screen of the app |

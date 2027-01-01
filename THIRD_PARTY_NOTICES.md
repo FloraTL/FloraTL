@@ -9,6 +9,7 @@
 | [manga-ocr-charspot](https://github.com/muscgab/manga-ocr-charspot) | `server/app/ocr/speech_reader.py`의 이미지 준비와 글자 목록 읽기(고쳐 씀), `models/reading/charspot_vocab.json` | Apache-2.0. [전문](models/reading/LICENSE.txt), [설명](models/reading/NOTICE.md) |
 | [Tencent Hy-MT3](https://huggingface.co/tencent/Hy-MT3-7B) | `server/app/core/local_model.py`의 대화 형식(Ollama 형식으로 옮겨 씀) | Apache-2.0, Copyright (C) 2026 Tencent. [전문](models/reading/LICENSE.txt) |
 | [Unicode Han Database](https://www.unicode.org/reports/tr38/) | `models/reading/kanji_readings.txt`(히라가나로 바꿈) | Unicode License V3. [전문](models/reading/LICENSE-UNICODE.txt) |
+| [Tatoeba](https://tatoeba.org) 일본어 예문 | `models/reading/usual_words.txt`(두 번 이상 나온 한자 낱말만 뽑음. 예문은 들어 있지 않음) | [CC BY 2.0 FR](https://creativecommons.org/licenses/by/2.0/fr/). [설명](models/reading/NOTICE.md) |
 | 추천 글꼴 7종의 견본 그림 | `desktop/ui/samples` | 글꼴은 SIL OFL 1.1. 글꼴 파일은 들어 있지 않습니다 |
 
 ## 빌드한 프로그램과 확장에 함께 들어가는 것
@@ -39,7 +40,7 @@
 | 자료 | 라이선스 |
 |---|---|
 | [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR), PaddlePaddle, PP-OCR 모델 | Apache-2.0 |
-| [CharSpot base](https://huggingface.co/muscgab/manga-ocr-charspot-base) 읽기 모델 | Apache-2.0. 학습에 CC BY-NC-SA 4.0 자료의 글자 정보를 썼다고 제작자가 밝힘([설명](models/reading/NOTICE.md)) |
+| [CharSpot v2 base](https://huggingface.co/muscgab/manga-ocr-charspot-v2-base) 읽기 모델 | Apache-2.0. 학습에 CC BY-NC-SA 4.0 자료의 글자 정보를 썼다고 제작자가 밝힘([설명](models/reading/NOTICE.md)) |
 | [LaMa](https://github.com/advimman/lama) 배경 복원 모델([ONNX 변환본](https://huggingface.co/Carve/LaMa-ONNX)) | Apache-2.0, Copyright 2021 Samsung Research([설명](models/inpainting/NOTICE.md)) |
 | Hy-MT3 번역 모델([7B 변환본](https://huggingface.co/mradermacher/Hy-MT3-7B-i1-GGUF), [1.8B](https://huggingface.co/tencent/Hy-MT3-1.8B-GGUF)) | Apache-2.0 |
 | [Ollama](https://github.com/ollama/ollama) | MIT |

@@ -229,7 +229,7 @@ const VIEWS = {
       <h2>${t.here}</h2><div class="box" role="radiogroup" aria-label="${t.here}">${WAYS.here.map(way).join("")}</div>
       <h2>${t.cloud}</h2><div class="box" role="radiogroup" aria-label="${t.cloud}">${WAYS.cloud.map(way).join("")}</div>
       <h2>${t.more}</h2><div class="box">${line(t.backgroundText, t.backgroundTextText, pick("backgroundText", ["large", "all", "none"], t.backgrounds))}
-        ${["restoreBackground", "continueOnPageTurn", "freshForgetsNames", "fallbackEnabled", "mangaMode"].map(flag).join("")}
+        ${["setPhrases", "soundEffects", "restoreBackground", "continueOnPageTurn", "freshForgetsNames", "fallbackEnabled", "mangaMode"].map(flag).join("")}
         ${line(t.minConfidence, t.minConfidenceText, `<span class="row"><input type="range" id="read-minConfidence" min="0" max="1" step="0.05" value="${now.minConfidence}" ${off} aria-label="${t.minConfidence}"><span class="size">${Math.round(now.minConfidence * 100)}%</span></span>`)}</div>
       <h2>${t.sites}</h2><div class="box">${sites.length ? sites.map((site, index) => line(esc(site), "", button("dropSite", t.dropSite, off, String(index)))).join("") : line(t.noSites, t.noSitesText, "")}</div></div>`;
   },

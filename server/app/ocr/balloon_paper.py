@@ -13,6 +13,7 @@ import numpy as np
 from app.models.schemas import OCRRegion
 from app.ocr.detector import source_polygons
 from app.ocr.overlay_background import OverlayBackgroundClassifier
+from app.ocr.small_balloon import small_balloon
 from app.ocr.text_layout import balloon_area, filled, letter_size, own_share
 
 # The outline and its soft edge stay untouched.
@@ -48,6 +49,8 @@ class BalloonPaper:
     tone: np.ndarray
     # The balloon with everything drawn on it, up to its outline.
     whole: np.ndarray
+    # A small balloon in a line of its own: what is outside belongs to that line.
+    closed: bool = False
 
     def inside(self, left: int, top: int, width: int, height: int) -> np.ndarray:
         """Which pixels of a crop of the page may be painted."""
@@ -115,13 +118,14 @@ def find_paper(
     if not len(colors):
         return None
     interior = _within_outline(component, (left == 0, top == 0, left + width == pixels.shape[1], top + height == pixels.shape[0]))
-    if component_id is None:
+    closed = small_balloon(region, classifier) is not None
+    if component_id is None and not closed:
         # Any even area was good enough for the layout.
         own = _polygons([*source_polygons(region), *region.annotation_polygons], left, top, component.shape)
         enclosed = own[_within_outline(component, (False,) * 4)]
         if not own.any() or np.count_nonzero(enclosed) < MINIMUM_INSIDE * np.count_nonzero(own):
             return None
-    return BalloonPaper(left, top, interior, colors, tone.astype(np.uint8), filled(component)[1:-1, 1:-1])
+    return BalloonPaper(left, top, interior, colors, tone.astype(np.uint8), filled(component)[1:-1, 1:-1], closed)
 
 
 def lettering(

@@ -326,6 +326,8 @@
       "backgroundText": "배경 글자",
       "backgroundTextText": "말풍선 밖의 효과음, 간판, 그림 위에 쓰인 글입니다. 번역하지 않는 글자는 원본 그대로 두고, 그만큼 빨라질 수 있습니다.",
       "backgrounds": {"large": "큰 것만 번역 (권장)", "all": "모두 번역", "none": "번역 안 함"},
+      "setPhrases": "일본어 관용구 사전", "setPhrasesText": "관용구와 인사말을 글자 그대로 옮기지 않고 사전으로 자연스럽게 옮깁니다. 일본어 만화를 내 PC의 Hy-MT3 모델로 한국어로 번역할 때만 쓰며, 번역 시간은 늘지 않습니다.",
+      "soundEffects": "효과음 번역", "soundEffectsText": "일본어 만화에서 그림 위에 그려진 효과음도 번역합니다. 끄면 원본 그대로 두어 더 빠르고 그림이 깨끗합니다. 말풍선 안의 짧은 말은 항상 번역합니다.",
       "restoreBackground": "배경 복원",
       "restoreBackgroundText": "글자를 지운 자리의 그림을 AI 모델로 다시 그립니다. 끄면 둘레의 색으로만 메워 빨라지지만 자국이 남을 수 있습니다.",
       "continueOnPageTurn": "넘긴 쪽도 이어서 번역",
@@ -471,7 +473,7 @@
     "when": {"today": "오늘 {time}"}
   },
   "extension": {
-    "about": {"name": "FloraTL - 만화 이미지 번역기", "description": "웹페이지의 이미지 속 글자를 로컬 서버로 번역해 그 자리에 겹쳐 표시합니다."},
+    "about": {"name": "Floranslate - 만화 이미지 번역기", "description": "웹페이지의 이미지 속 글자를 로컬 서버로 번역해 그 자리에 겹쳐 표시합니다."},
     "popup": {
       "on": "번역 사용",
       "off": "번역 꺼짐",
@@ -501,7 +503,7 @@
       "done": "작업을 완료했습니다."
     },
     "options": {
-      "title": "FloraTL 설정",
+      "title": "Floranslate 설정",
       "heading": "앱과 연결",
       "connecting": "앱과 연결하는 중…",
       "inApp": "번역 방식, 언어, 자동 번역 같은 설정과 작품·이름은 앱에서 바꿉니다.",
@@ -572,7 +574,7 @@
   "messages": {
     "translationOff": "번역을 꺼 두었습니다. 팝업이나 PC 프로그램에서 번역을 다시 켜 주세요.",
     "api": {
-      "noWindow": "앱 창을 열 수 없습니다. FloraTL을 실행하세요.",
+      "noWindow": "앱 창을 열 수 없습니다. Floranslate를 실행하세요.",
       "isOff": "번역이 꺼져 있습니다.",
       "modelSilent": "번역 모델이 응답하지 않습니다.",
       "imageTooLarge": "이미지가 허용 크기를 초과합니다.",

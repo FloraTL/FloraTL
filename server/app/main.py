@@ -85,7 +85,7 @@ def build_services(settings: Settings) -> Services:
     login.when_signed_in = providers["chatgpt"].models
     ocr_manager = OCRModelManager(settings.ocr_max_loaded_models, settings.ocr_idle_unload_seconds, settings.ocr_model_dir,
                                   device=settings.ocr_device or None)
-    return Services(settings, cache, TranslatorManager(providers, cache), ocr_manager, OCRDetector(ocr_manager, cache), JobRegistry(), preferences, NameGlossaryStore(settings.data_dir / 'name-glossaries.sqlite3'), FontStore(settings.data_dir / 'fonts'),
+    return Services(settings, cache, TranslatorManager(providers, cache, lambda: preferences.reading["setPhrases"] is True), ocr_manager, OCRDetector(ocr_manager, cache), JobRegistry(), preferences, NameGlossaryStore(settings.data_dir / 'name-glossaries.sqlite3'), FontStore(settings.data_dir / 'fonts'),
                     secrets, {service: ProgramSignIn(provider) for service, provider in programs.items()})
 
 
@@ -115,7 +115,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         release_shared_reader()
         await app.state.services.ocr_manager.close()
 
-    app = FastAPI(title="FloraTL", version="0.1.0", lifespan=lifespan, docs_url="/docs")
+    app = FastAPI(title="Floranslate", version="0.1.0", lifespan=lifespan, docs_url="/docs")
     app.state.services = build_services(config)
 
     async def start_fallback(provider: str) -> None:

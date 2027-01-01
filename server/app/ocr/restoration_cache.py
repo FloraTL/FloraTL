@@ -7,7 +7,7 @@ from app.models.schemas import ImageRegion
 from app.ocr.latin_lines import is_latin_page
 from app.ocr.text_replacement import translation_needs_restoration
 
-VERSION = 'restoration-v11'
+VERSION = 'restoration-v12'
 # Added for English pages only, so that a change to them leaves stored Japanese ones valid.
 LATIN_VERSION = 'latin-v1'
 # The other way round: white panels are told from balloons on Japanese pages only.

@@ -86,7 +86,7 @@
       "removed": "「{title}」を削除しました。", "disconnected": "アドレスを解除しました。", "toldApart": "別の作品のままにします。次からは確認しません。",
       "merged": "2 つの作品を統合しました。", "renamed": "作品名を変更しました。", "undone": "元に戻しました。", "exported": "ファイルに保存しました。",
       "imported": "新しい作品として読み込みました。読んでいる作品で使うには「統合」を押してください。",
-      "fileName": "FloraTL 名前辞書.json"
+      "fileName": "Floranslate 名前辞書.json"
     },
     "fonts": {
       "title": "フォント", "fromWindows": "Windows のフォントを選ぶ", "fromFile": "フォントファイルを追加", "pickWindows": "この PC にインストールされているフォント",
@@ -155,6 +155,8 @@
       "more": "翻訳のしかた",
       "backgroundText": "吹き出しの外の文字", "backgroundTextText": "効果音、看板、絵の上のセリフです。翻訳しない文字は原文のまま残り、その分速くなることがあります。",
       "backgrounds": { "large": "大きい文字だけ（おすすめ）", "all": "すべて翻訳", "none": "翻訳しない" },
+      "setPhrases": "日本語の慣用句辞書", "setPhrasesText": "慣用句やあいさつを直訳せず、辞書を使って自然に訳します。日本語の漫画をこのPCのHy-MT3モデルで韓国語に翻訳するときだけ使い、翻訳時間は変わりません。",
+      "soundEffects": "効果音の翻訳", "soundEffectsText": "日本語の漫画で、絵の上に描かれた効果音も翻訳します。オフにすると原文のまま残るため、速く、絵もきれいなままです。吹き出しの中の短い言葉は常に翻訳します。",
       "restoreBackground": "背景の復元", "restoreBackgroundText": "文字を消した部分の絵を AI が描き足します。オフにすると周りの色で埋めるので速くなりますが、跡が見えることがあります。",
       "continueOnPageTurn": "続けて翻訳", "continueOnPageTurnText": "一度翻訳したタブでは、ページをめくったりスクロールしたりすると、新しいページも翻訳します。",
       "freshForgetsNames": "最初から翻訳するときに覚えた名前を使わない", "freshForgetsNamesText": "保存した翻訳を使わずに翻訳し直すとき、確認していない名前を使いません。",
@@ -231,7 +233,7 @@
     "when": { "today": "今日 {time}" }
   },
   "extension": {
-    "about": { "name": "FloraTL - マンガ画像翻訳", "description": "ウェブページの画像の中の文字をローカルサーバーで翻訳し、その場所に重ねて表示します。" },
+    "about": { "name": "Floranslate - マンガ画像翻訳", "description": "ウェブページの画像の中の文字をローカルサーバーで翻訳し、その場所に重ねて表示します。" },
     "popup": {
       "on": "翻訳はオンです", "off": "翻訳はオフです", "onText": "オフにすると進行中の翻訳を止め、モデルをすべて下ろします。", "offText": "もう一度オンにするまでモデルを読み込みません。自動翻訳も休止します。",
       "images": "表示中の画像を翻訳", "direction": "読む方向", "ltr": "左上から（ウェブトゥーンなど）", "rtl": "右上から（日本のマンガ）", "site": "このサイトは開くといつも自動で翻訳",
@@ -240,7 +242,7 @@
       "saved": "保存しました。", "turningOn": "翻訳をオンにしています…", "turningOff": "翻訳を止めてモデルを下ろしています…", "ready": "準備完了", "isOff": "翻訳はオフです。", "starting": "開始しています…", "done": "完了しました。"
     },
     "options": {
-      "title": "FloraTL の設定", "heading": "アプリとの接続", "connecting": "アプリに接続しています…", "inApp": "翻訳方法、言語、自動翻訳などの設定と作品・名前は、アプリで変更します。", "advanced": "詳細: アプリなしでサーバーだけを動かす場合", "address": "サーバーのアドレス", "code": "接続コード", "save": "保存して接続を確認",
+      "title": "Floranslate の設定", "heading": "アプリとの接続", "connecting": "アプリに接続しています…", "inApp": "翻訳方法、言語、自動翻訳などの設定と作品・名前は、アプリで変更します。", "advanced": "詳細: アプリなしでサーバーだけを動かす場合", "address": "サーバーのアドレス", "code": "接続コード", "save": "保存して接続を確認",
       "connected": "アプリに接続されています。Chrome でマンガを開き、アプリの「翻訳を始める」を押してください。", "saved": "保存し、サーバーに接続しました。", "opened": "アプリの画面を開きました。"
     },
     "names": {
@@ -263,7 +265,7 @@
   "messages": {
     "translationOff": "翻訳はオフです。拡張機能またはアプリでオンにしてください。",
     "api": {
-      "noWindow": "アプリの画面を開けません。FloraTL を起動してください。", "isOff": "翻訳はオフです。", "modelSilent": "翻訳モデルが応答しません。", "imageTooLarge": "画像ファイルが大きすぎます。", "tooManyPixels": "画像の解像度が高すぎます。",
+      "noWindow": "アプリの画面を開けません。Floranslate を起動してください。", "isOff": "翻訳はオフです。", "modelSilent": "翻訳モデルが応答しません。", "imageTooLarge": "画像ファイルが大きすぎます。", "tooManyPixels": "画像の解像度が高すぎます。",
       "needsConsent": "{service} に文字を送るには同意が必要です。アプリの「翻訳設定」で翻訳方法を選び直してください。", "cancelled": "翻訳をキャンセルしました。", "failed": "画像の翻訳中にエラーが起きました。", "turnedOn": "翻訳をオンにしました。モデルは翻訳するときに読み込みます。", "turnedOff": "翻訳をオフにしました。もう一度オンにするまでモデルを読み込みません。",
       "wrongCode": "接続コードが正しくありません。", "readerFailed": "読み取りモデルを読み込めませんでした: {model}", "readersBusy": "すべての読み取りモデルが使用中のため、新しいモデルを読み込めません。"
     },

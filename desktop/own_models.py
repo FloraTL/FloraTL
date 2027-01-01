@@ -67,7 +67,7 @@ def read_address(text: str) -> tuple[str, str]:
 
 
 def _open(url: str, headers: dict[str, str] | None = None):
-    return urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "FloraTL", **(headers or {})}), timeout=20)
+    return urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Floranslate", **(headers or {})}), timeout=20)
 
 
 def find(text: str) -> Found:

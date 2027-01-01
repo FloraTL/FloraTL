@@ -122,7 +122,7 @@ class LocalServiceManager:
     @staticmethod
     def _healthy(url: str, timeout: float = 2.0) -> bool:
         try:
-            request = urllib.request.Request(url, headers={"User-Agent": "FloraTL"})
+            request = urllib.request.Request(url, headers={"User-Agent": "Floranslate"})
             with urllib.request.urlopen(request, timeout=timeout) as response:
                 return 200 <= response.status < 500
         except (OSError, urllib.error.URLError):

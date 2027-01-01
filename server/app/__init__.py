@@ -1,2 +1,2 @@
-"""FloraTL local server."""
+"""Floranslate local server."""
 

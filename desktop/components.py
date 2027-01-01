@@ -51,6 +51,8 @@ USUAL = "usual"
 LARGE_MIB = 5600
 # PaddlePaddle names CUDA 12 only for the RTX 30 series and later.
 OLDEST_ARCHITECTURE = 8.0
+# Files of earlier versions that no mode uses any more, and what took their place.
+REPLACED = {"charspot_base.onnx": ("models/reading/charspot_base.onnx", "charspot_v2_base.onnx")}
 # Translation models: those of this app, and those that the user brought.
 WEIGHTS = ("weights", "own")
 # Unpacked packages take more room than their downloads; both exist for a moment.
@@ -157,7 +159,7 @@ def fetch(component: Component, folder: Path, stopped: threading.Event, report: 
         while have < component.size:
             before = have
             try:
-                request = urllib.request.Request(component.url, headers={"User-Agent": "FloraTL", **({"Range": f"bytes={have}-"} if have else {})})
+                request = urllib.request.Request(component.url, headers={"User-Agent": "Floranslate", **({"Range": f"bytes={have}-"} if have else {})})
                 with urllib.request.urlopen(request, timeout=30) as answer, path.open("ab") as output:
                     if have and answer.status != 206:  # The server starts from the beginning.
                         output.truncate(0)
@@ -534,6 +536,7 @@ class ComponentInstaller:
             if touches_engine:
                 self._check()
                 self._mark("engine", sha256=self._engine_digest(), mode=self.mode, **{"for": MODES[self.mode]})
+            self._remove_replaced()
             if not self._only:
                 self._mark("unfinished")
             self.phase = "done"
@@ -655,6 +658,17 @@ class ComponentInstaller:
                 self._target(item).unlink(missing_ok=True)
         for name in [name for name, values in self._record.items() if values.get("parked") == "yes"]:
             self._forget_parked(name)
+
+    def _remove_replaced(self) -> None:
+        """Only files that this app downloaded, and only once the new one is there."""
+        for name, (path, successor) in REPLACED.items():
+            if name in self._record and any(item.name == successor and self.has(item) for item in self._all):
+                try:
+                    (self.root / path).unlink(missing_ok=True)
+                except OSError:
+                    logger.warning("Could not remove %s", name)
+                else:
+                    self._mark(name)
 
     def _adopt(self) -> None:
         """Take over files of earlier versions after checking them; a damaged one is downloaded again."""

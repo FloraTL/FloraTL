@@ -100,7 +100,7 @@
       "removed": "已删除“{title}”。", "disconnected": "已解除网址。", "toldApart": "将作为不同的作品保留，以后不再询问。",
       "merged": "已合并两部作品。", "renamed": "已修改作品名。", "undone": "已撤销。", "exported": "已保存为文件。",
       "imported": "已作为新作品导入。如需用于正在看的作品，请点击“合并”。",
-      "fileName": "FloraTL 人名词典.json"
+      "fileName": "Floranslate 人名词典.json"
     },
     "fonts": {
       "title": "字体", "fromWindows": "选择 Windows 字体", "fromFile": "添加字体文件", "pickWindows": "这台电脑上安装的字体",
@@ -169,6 +169,8 @@
       "more": "翻译方式",
       "backgroundText": "对话框以外的文字", "backgroundTextText": "拟声词、招牌和画面上的台词。不翻译的文字保持原样，速度可能更快。",
       "backgrounds": { "large": "仅大字（推荐）", "all": "全部翻译", "none": "不翻译" },
+      "setPhrases": "日语惯用语词典", "setPhrasesText": "使用词典自然地翻译惯用语和问候语，避免逐字直译。仅在用本机的 Hy-MT3 模型将日语漫画翻译成韩语时使用，不会增加翻译时间。",
+      "soundEffects": "翻译拟声词", "soundEffectsText": "同时翻译日语漫画中画在画面上的拟声词。关闭后保持原样，速度更快，画面也更干净。对话框里的短句始终会翻译。",
       "restoreBackground": "背景修复", "restoreBackgroundText": "由 AI 补画擦除文字的地方。关闭后会用周围的颜色填充，速度更快，但可能留下痕迹。",
       "continueOnPageTurn": "继续翻译", "continueOnPageTurnText": "在翻译过一次的标签页中，翻页或滚动后会继续翻译新的页面。",
       "freshForgetsNames": "从头翻译时不使用已学到的人名", "freshForgetsNamesText": "不使用已保存的翻译、重新翻译页面时，不使用尚未确认的人名。",
@@ -245,7 +247,7 @@
     "when": { "today": "今天 {time}" }
   },
   "extension": {
-    "about": { "name": "FloraTL - 漫画图片翻译", "description": "通过本地服务器翻译网页图片中的文字，并显示在原来的位置。" },
+    "about": { "name": "Floranslate - 漫画图片翻译", "description": "通过本地服务器翻译网页图片中的文字，并显示在原来的位置。" },
     "popup": {
       "on": "翻译已开启", "off": "翻译已关闭", "onText": "关闭后会停止当前的翻译并卸载所有模型。", "offText": "重新开启之前不会加载模型，自动翻译也会暂停。",
       "images": "翻译屏幕上的图片", "direction": "阅读方向", "ltr": "从左上开始（条漫、国漫）", "rtl": "从右上开始（日本漫画）", "site": "打开此网站时始终自动翻译",
@@ -254,7 +256,7 @@
       "saved": "已保存。", "turningOn": "正在开启翻译…", "turningOff": "正在停止翻译并卸载模型…", "ready": "准备就绪", "isOff": "翻译已关闭。", "starting": "正在开始…", "done": "已完成。"
     },
     "options": {
-      "title": "FloraTL 设置", "heading": "与应用的连接", "connecting": "正在连接应用…", "inApp": "翻译方式、语言、自动翻译等设置以及作品和人名，都在应用中更改。", "advanced": "高级：不使用应用、只运行服务器时", "address": "服务器地址", "code": "连接码", "save": "保存并检查连接",
+      "title": "Floranslate 设置", "heading": "与应用的连接", "connecting": "正在连接应用…", "inApp": "翻译方式、语言、自动翻译等设置以及作品和人名，都在应用中更改。", "advanced": "高级：不使用应用、只运行服务器时", "address": "服务器地址", "code": "连接码", "save": "保存并检查连接",
       "connected": "已连接到应用。请在 Chrome 中打开漫画，然后在应用中点击“开始翻译”。", "saved": "已保存并连接到服务器。", "opened": "已打开应用窗口。"
     },
     "names": {
@@ -277,7 +279,7 @@
   "messages": {
     "translationOff": "翻译已关闭。请在扩展程序或应用中重新开启。",
     "api": {
-      "noWindow": "无法打开应用窗口。请启动 FloraTL。", "isOff": "翻译已关闭。", "modelSilent": "翻译模型没有响应。", "imageTooLarge": "图片文件太大。", "tooManyPixels": "图片分辨率过高。",
+      "noWindow": "无法打开应用窗口。请启动 Floranslate。", "isOff": "翻译已关闭。", "modelSilent": "翻译模型没有响应。", "imageTooLarge": "图片文件太大。", "tooManyPixels": "图片分辨率过高。",
       "needsConsent": "向 {service} 发送文字需要您的同意。请在应用的“翻译设置”中重新选择翻译方式。", "cancelled": "已取消翻译。", "failed": "翻译图片时出现错误。", "turnedOn": "已开启翻译。模型会在翻译时加载。", "turnedOff": "已关闭翻译。重新开启之前不会加载模型。",
       "wrongCode": "连接码不正确。", "readerFailed": "无法加载识别模型：{model}", "readersBusy": "所有识别模型都在使用中，无法加载新的模型。"
     },

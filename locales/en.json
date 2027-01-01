@@ -86,7 +86,7 @@
       "removed": "Deleted “{title}”.", "disconnected": "Disconnected the address.", "toldApart": "They stay separate, and you will not be asked again.",
       "merged": "Merged the two works.", "renamed": "Renamed the work.", "undone": "Undone.", "exported": "Saved to a file.",
       "imported": "Imported as a new work. To use it for a work you are reading, choose Merge.",
-      "fileName": "FloraTL names.json"
+      "fileName": "Floranslate names.json"
     },
     "fonts": {
       "title": "Fonts", "fromWindows": "Choose a Windows font", "fromFile": "Add a font file", "pickWindows": "Fonts installed on this PC",
@@ -155,6 +155,8 @@
       "more": "How to translate",
       "backgroundText": "Text outside balloons", "backgroundTextText": "Sound effects, signs and lettering on the artwork. Text that is not translated stays as drawn, which can be faster.",
       "backgrounds": { "large": "Large text only (recommended)", "all": "Translate all", "none": "Do not translate" },
+      "setPhrases": "Japanese phrase dictionary", "setPhrasesText": "Uses a dictionary so that idioms and greetings are not translated word for word. Applies only to Japanese comics translated into Korean by a Hy-MT3 model on this PC, and takes no extra time.",
+      "soundEffects": "Translate sound effects", "soundEffectsText": "Also translates sound effects drawn on the artwork of Japanese comics. Turned off, they stay as drawn, which is faster and keeps the artwork clean. Short words in balloons are always translated.",
       "restoreBackground": "Repaint the background", "restoreBackgroundText": "An AI model redraws the artwork where text was erased. Turned off, the area is filled with nearby colors, which is faster but may leave marks.",
       "continueOnPageTurn": "Keep translating as I read", "continueOnPageTurnText": "In a tab you have translated once, new pages are translated when you turn the page or scroll.",
       "freshForgetsNames": "Ignore learned names when starting over", "freshForgetsNamesText": "When you translate a page again from scratch, names you have not confirmed are not used.",
@@ -231,7 +233,7 @@
     "when": { "today": "today {time}" }
   },
   "extension": {
-    "about": { "name": "FloraTL - Comic Image Translator", "description": "Translates the text in images on web pages with a local server and shows it in place." },
+    "about": { "name": "Floranslate - Comic Image Translator", "description": "Translates the text in images on web pages with a local server and shows it in place." },
     "popup": {
       "on": "Translation is on", "off": "Translation is off", "onText": "Turning it off stops the current translation and unloads all models.", "offText": "No models are loaded until you turn it on again. Automatic translation rests too.",
       "images": "Translate the images on screen", "direction": "Reading direction", "ltr": "Left to right (webtoons, comics)", "rtl": "Right to left (manga)", "site": "Always translate this site on opening",
@@ -240,7 +242,7 @@
       "saved": "Saved.", "turningOn": "Turning translation on…", "turningOff": "Stopping the translation and unloading the models…", "ready": "Ready", "isOff": "Translation is off.", "starting": "Starting…", "done": "Done."
     },
     "options": {
-      "title": "FloraTL settings", "heading": "Connection to the app", "connecting": "Connecting to the app…", "inApp": "The method, languages, automatic translation and names are changed in the app.", "advanced": "Advanced: server without the app", "address": "Server address", "code": "Connection code", "save": "Save and check",
+      "title": "Floranslate settings", "heading": "Connection to the app", "connecting": "Connecting to the app…", "inApp": "The method, languages, automatic translation and names are changed in the app.", "advanced": "Advanced: server without the app", "address": "Server address", "code": "Connection code", "save": "Save and check",
       "connected": "Connected to the app. Open a comic in Chrome and click “Start translating” in the app.", "saved": "Saved and connected to the server.", "opened": "Opened the app window."
     },
     "names": {
@@ -263,7 +265,7 @@
   "messages": {
     "translationOff": "Translation is turned off. Turn it on again in the extension or in the app.",
     "api": {
-      "noWindow": "The app window cannot be opened. Start FloraTL.", "isOff": "Translation is off.", "modelSilent": "The translation model does not answer.", "imageTooLarge": "The image file is too large.", "tooManyPixels": "The image has too many pixels.",
+      "noWindow": "The app window cannot be opened. Start Floranslate.", "isOff": "Translation is off.", "modelSilent": "The translation model does not answer.", "imageTooLarge": "The image file is too large.", "tooManyPixels": "The image has too many pixels.",
       "needsConsent": "Text can be sent to {service} only after you agree. Choose the method again in the app under Translation.", "cancelled": "The translation was cancelled.", "failed": "Something went wrong while translating the image.", "turnedOn": "Translation is on. The models load with the next page.", "turnedOff": "Translation is off. No models are loaded until you turn it on again.",
       "wrongCode": "The connection code is not right.", "readerFailed": "The reading model could not be loaded: {model}", "readersBusy": "All reading models are in use, so another one cannot be loaded."
     },

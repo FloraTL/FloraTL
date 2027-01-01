@@ -28,6 +28,10 @@ DEFAULTS: dict[str, object] = {
     "fallbackEnabled": False, "continueOnPageTurn": True, "freshForgetsNames": False, "mangaMode": True, "minConfidence": 0.35,
     # Writing outside the balloons: sound effects, signs and what is written on the artwork.
     "backgroundText": "large",
+    # Sound effects drawn on the artwork of Japanese pages; those in a balloon are always translated.
+    "soundEffects": False,
+    # Japanese idioms and set lines from a dictionary (translators/set_phrases.py); clearly better and no slower in a comparison.
+    "setPhrases": True,
     # Whether the artwork behind erased letters is redrawn by the model, or only filled from the colours beside it.
     "restoreBackground": True,
     # Services the user agreed to send recognized text to, each asked separately.
@@ -65,7 +69,7 @@ _VALID: dict[str, Callable[[object], bool]] = {
     "antigravityModel": _matches(r"([A-Za-z0-9][A-Za-z0-9._-]{0,99})?"), "antigravityEffort": _matches(r"[a-z]{0,20}"), "sourceLanguage": _one_of("auto", *SOURCES),
     "targetLanguage": _one_of(*TARGETS), "readingDirection": _one_of("ltr", "rtl"),
     "localModel": _is_model(""), **{f"localModel{language}": _is_model("", USUAL_MODEL) for language in ("Ja", "En", "Zh")},
-    "fallbackEnabled": _is_flag, "continueOnPageTurn": _is_flag, "freshForgetsNames": _is_flag, "mangaMode": _is_flag, "restoreBackground": _is_flag,
+    "fallbackEnabled": _is_flag, "continueOnPageTurn": _is_flag, "freshForgetsNames": _is_flag, "mangaMode": _is_flag, "restoreBackground": _is_flag, "soundEffects": _is_flag, "setPhrases": _is_flag,
     "backgroundText": _one_of("all", "large", "none"),
     "minConfidence": lambda value: isinstance(value, (int, float)) and not isinstance(value, bool) and 0 <= value <= 1,
     "font": _matches(r"[a-z0-9-]{0,40}"), "fontBold": _is_flag,

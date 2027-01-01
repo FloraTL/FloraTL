@@ -29,11 +29,11 @@ from app.models.schemas import Box, OCRRegion, ReadingHint
 from app.ocr.name_readings import plausible
 
 logger = logging.getLogger(__name__)
-MODEL_FILENAME = "charspot_base.onnx"
-MODEL_SHA256 = "b5c0f3a20efe42569be2ea21d2a1cc4a976665736d772f01ac543f3ef74d7c2c"
-MODEL_URL = "https://huggingface.co/muscgab/manga-ocr-charspot-base/resolve/7c923948cd77515fdec9c09c1d11d77ca318ac2c/model_fast.onnx"
+MODEL_FILENAME = "charspot_v2_base.onnx"
+MODEL_SHA256 = "c61c913a4ee3161552feb298c9ffa59b713de17c12c481d6fc9b01ca95240107"
+MODEL_URL = "https://huggingface.co/muscgab/manga-ocr-charspot-v2-base/resolve/3f3bbaed5d98be333f4b61d39cc83edde42ad571/model_fast.onnx"
 VOCABULARY_FILENAME = "charspot_vocab.json"
-READER_VERSION = "charspot-base-1"
+READER_VERSION = "charspot-v2-base-1"
 # Raise it when the reading of English on its side changes: only stored pages that have it are then read again.
 MIXED_COLUMNS_VERSION = 1
 # On 40 manga pages dialogue scored 0.80 or more on average, and artwork that
@@ -43,6 +43,8 @@ _CLASSES = 6818
 _REJECTED = 6830
 _CELL = 16
 _CELLS = 256
+# A letter that is read alone needs fewer cells than a balloon gives it.
+_CELLS_A_LETTER, _FEWEST_CELLS = 2.5, 32
 # As PaddleOCR prints them, so that stored translations and names still match.
 _MARKS = str.maketrans("!?", "！？")
 _JAPANESE = re.compile(r"[ぁ-んァ-ヶ一-龯々]")
@@ -84,21 +86,21 @@ def _characters(path: Path) -> list[str]:
     return [*known, *[""] * (_CLASSES - len(known)), *marks]
 
 
-def _fit(crop: Image.Image) -> tuple[int, int, float]:
-    """The rows and columns of cells for a crop, at most 256, and its scale."""
+def _fit(crop: Image.Image, cells: int = _CELLS) -> tuple[int, int, float]:
+    """The rows and columns of cells for a crop, at most ``cells``, and its scale."""
     low, high = 1e-4, 1000.0
     for _ in range(60):
         middle = (low + high) / 2
-        if math.ceil(crop.height * middle / 14) * math.ceil(crop.width * middle / 14) <= _CELLS:
+        if math.ceil(crop.height * middle / 14) * math.ceil(crop.width * middle / 14) <= cells:
             low = middle
         else:
             high = middle
     return math.ceil(crop.height * low / 14), math.ceil(crop.width * low / 14), low * _CELL / 14
 
 
-def _prepare(crop: Image.Image) -> np.ndarray:
+def _prepare(crop: Image.Image, cells: int = _CELLS) -> np.ndarray:
     """Scale the crop to its cells and pad it with its border colour."""
-    rows, columns, scale = _fit(crop)
+    rows, columns, scale = _fit(crop, cells)
     width = max(1, min(columns * _CELL, round(crop.width * scale)))
     height = max(1, min(rows * _CELL, round(crop.height * scale)))
     small = np.asarray(crop.resize((width, height), Image.Resampling.BICUBIC), np.uint8)
@@ -178,6 +180,12 @@ def _spaced(glyphs: list[Glyph], line: Image.Image) -> str:
     return glyphs[0][0] + "".join((" " if gap > wide else "") + glyph[0] for gap, glyph in zip(gaps, glyphs[1:]))
 
 
+def _told(glyphs: list[Glyph]) -> tuple[str, float]:
+    if not glyphs:
+        return "", 0.0
+    return "".join(character for character, _, _ in glyphs), float(np.mean([score for _, score, _ in glyphs]))
+
+
 class SpeechReader:
     def __init__(self, directory: Path) -> None:
         import onnxruntime as ort
@@ -194,10 +202,10 @@ class SpeechReader:
         options.add_session_config_entry("session.force_spinning_stop", "1")
         self.session = ort.InferenceSession(str(path), sess_options=options, providers=["CPUExecutionProvider"])
 
-    def _glyphs(self, crop: Image.Image) -> list[Glyph]:
+    def _glyphs(self, crop: Image.Image, cells: int = _CELLS) -> list[Glyph]:
         """The characters of a crop in reading order."""
-        boxes, scores, ids, order = self.session.run(None, {"img": _prepare(crop)})
-        scale = _fit(crop)[2]
+        boxes, scores, ids, order = self.session.run(None, {"img": _prepare(crop, cells)})
+        scale = _fit(crop, cells)[2]
         return [(self.characters[int(ids[place])], float(scores[place]), tuple(float(side) / scale for side in boxes[place]))
                 for place in order if int(ids[place]) != _REJECTED]
 
@@ -246,13 +254,18 @@ class SpeechReader:
             return None
         return _spaced(words, line), sure, (bounds[0], top, bounds[2], bottom)
 
+    def letters(self, crop: Image.Image) -> list[Glyph]:
+        """The characters in reading order, English on its side as words."""
+        crop = crop.convert("RGB")
+        return self._with_sideways_english(crop, self._glyphs(crop))
+
+    def few_letters(self, crop: Image.Image, letter: float) -> list[Glyph]:
+        """A few small characters, ``letter`` high in the crop. Takes the time such a small picture needs."""
+        return self._glyphs(crop.convert("RGB"), min(_CELLS, max(_FEWEST_CELLS, round(crop.width * crop.height * (_CELLS_A_LETTER / letter) ** 2))))
+
     def read(self, crop: Image.Image) -> tuple[str, float]:
         """Text in reading order and the average confidence of its characters."""
-        crop = crop.convert("RGB")
-        glyphs = self._with_sideways_english(crop, self._glyphs(crop))
-        if not glyphs:
-            return "", 0.0
-        return "".join(character for character, _, _ in glyphs), float(np.mean([score for _, score, _ in glyphs]))
+        return _told(self.letters(crop))
 
 
 # One balloon does not keep all threads of the session busy. Three at a time take
@@ -363,14 +376,23 @@ class PageReading:
         self.reader = reader
         self.image = image.convert("RGB")
         self._read: dict[tuple, tuple[str, float]] = {}
+        self._letters: dict[tuple, list[Glyph]] = {}
         self._finishing = threading.Event()
 
-    def _text(self, region: OCRRegion, others: list[OCRRegion]) -> tuple[str, float]:
+    def _bounds(self, region: OCRRegion) -> tuple[int, int, int, int]:
         # A wider crop reads worse: it lets in neighbouring art and dialogue.
         box = region.box
-        bounds = (max(0, math.floor(box.x)), max(0, math.floor(box.y)),
-                  min(self.image.width, math.ceil(box.x + box.width)), min(self.image.height, math.ceil(box.y + box.height)))
-        return self._crop(bounds, _outlines(region), _foreign(region, others))
+        return (max(0, math.floor(box.x)), max(0, math.floor(box.y)),
+                min(self.image.width, math.ceil(box.x + box.width)), min(self.image.height, math.ceil(box.y + box.height)))
+
+    def _text(self, region: OCRRegion, others: list[OCRRegion]) -> tuple[str, float]:
+        return self._crop(self._bounds(region), _outlines(region), _foreign(region, others))
+
+    def letters(self, region: OCRRegion, regions: list[OCRRegion]) -> tuple[list[Glyph], tuple[int, int]] | None:
+        """The characters of a text that was read, and the corner of the page they are counted from."""
+        bounds, foreign = self._bounds(region), _foreign(region, regions)
+        letters = self._letters.get((bounds, _outlines(region), foreign) if foreign else bounds)
+        return (letters, bounds[:2]) if letters else None
 
     def _crop(self, bounds: tuple[int, int, int, int], own: Outlines = (), foreign: Outlines = ()) -> tuple[str, float]:
         if bounds[0] >= bounds[2] or bounds[1] >= bounds[3]:
@@ -378,7 +400,8 @@ class PageReading:
         key = (bounds, own, foreign) if foreign else bounds
         if key not in self._read:
             crop = self.image.crop(bounds)
-            self._read[key] = self.reader.read(_without(crop, bounds, own, foreign) if foreign else crop)
+            letters = self.reader.letters(_without(crop, bounds, own, foreign) if foreign else crop)
+            self._read[key], self._letters[key] = _told(letters), letters
         return self._read[key]
 
     def read_whole(self, region: OCRRegion, column: OCRRegion, regions: list[OCRRegion]) -> OCRRegion | None:
@@ -400,6 +423,9 @@ class PageReading:
         """Text of a part of the page, spelled like the dialogue."""
         text, confidence = self._crop(bounds)
         return normalize(text).translate(_MARKS).strip(), confidence
+
+    def read_crops(self, places: list[tuple[int, int, int, int]]) -> list[tuple[str, float]]:
+        return list(_balloons.map(self.read_crop, places))
 
     def read_ahead(self, regions: list[OCRRegion]) -> None:
         def read(region: OCRRegion) -> None:

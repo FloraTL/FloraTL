@@ -12,7 +12,7 @@ document.documentElement.lang = texts().language.tag;
 const app = document.querySelector<HTMLElement>("#app")!;
 app.style.width = "370px";
 app.innerHTML = `
-  <h1>FloraTL</h1>
+  <h1>Floranslate</h1>
   <section class="card stack">
     <label class="switch"><input type="checkbox" role="switch" id="translation" checked><span><strong id="translationTitle">${t.on}</strong><small id="translationNote"></small></span></label>
     <button class="primary" data-action="images">${t.images}</button>

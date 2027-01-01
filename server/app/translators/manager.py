@@ -7,6 +7,9 @@ from app.cache.sqlite_cache import SQLiteCache
 from app.core.errors import ProviderError, ServiceError
 from app.models.schemas import CLOUD_RECIPIENTS, ProviderId, TranslationItem, TranslationResult
 from app.translators.base import TranslatorProvider
+from app.translators.printed_words import told_readings, without_readings
+from app.translators.set_phrases import known_lines, plain_items
+from app.translators.sounds import known_sounds
 from app.translators.split_words import divide_results, join_split_words
 from app.translators.validation import has_target_script_violation
 
@@ -35,9 +38,10 @@ def local_fallbacks(provider_id: str) -> list[str]:
 
 
 class TranslatorManager:
-    def __init__(self, providers: dict[str, TranslatorProvider], cache: SQLiteCache):
+    def __init__(self, providers: dict[str, TranslatorProvider], cache: SQLiteCache, use_phrases: Callable[[], bool] = lambda: True):
         self.providers = providers
         self.cache = cache
+        self._use_phrases = use_phrases
         self.start_fallback: Callable[[str], Awaitable[None]] | None = None
 
     async def translate(self, provider_id: ProviderId, items: list[TranslationItem], source: str, target: str, fallback_enabled: bool, on_text: Callable[[str, str], None] | None = None, *, fresh: bool = False, earlier: Sequence[tuple[str, str]] = ()) -> tuple[str, list[TranslationResult]]:
@@ -50,6 +54,15 @@ class TranslatorManager:
                 for part, value in zip((word.first, word.second), word.divide(text)) if word else [(None, text)]:
                     show(part.id if part else item_id, value)
 
+        # Looked up, so that only the rest costs time.
+        known = known_sounds(items, source, target)
+        order, items = items, [item for item in items if item.id not in known]
+        if on_text:
+            for result in known.values():
+                on_text(result.id, result.translated_text)
+        if not items:
+            return provider_id, divide_results([known[item.id] for item in order], words)
+
         candidates = [provider_id] + (local_fallbacks(provider_id) if fallback_enabled else [])
         last_error: ProviderError | None = None
         for candidate in candidates:
@@ -57,7 +70,8 @@ class TranslatorManager:
                 if candidate != provider_id and self.start_fallback:
                     await self.start_fallback(candidate)
                 results = await self._translate_cached(candidate, items, source, target, on_text, fresh, earlier)
-                return candidate, divide_results(results, words)
+                by_id = known | {result.id: result for result in results}
+                return candidate, divide_results([by_id[item.id] for item in order], words)
             except ProviderError as exc:
                 last_error = last_error or exc
             except (ServiceError, OSError, RuntimeError) as exc:
@@ -74,6 +88,20 @@ class TranslatorManager:
         for_page = getattr(provider, "for_page", None)
         return for_page([item.text for item in items], source, target) if for_page else provider
 
+    def _prepared(self, provider: TranslatorProvider, items: list[TranslationItem], source: str, target: str) -> tuple[dict[str, str], list[TranslationItem]]:
+        """Set lines that need no answer, and the rest as the provider is asked about it.
+
+        Only for the models that take idioms word for word. The cache holds the text that was asked, so
+        a changed entry asks again and nothing else does. The same goes for turning the dictionary off.
+        """
+        if not getattr(provider, "takes_idioms_literally", False):
+            return {}, items
+        items = told_readings(items, source, target)
+        if not self._use_phrases():
+            return {}, items
+        lines = known_lines(items, source, target)
+        return lines, plain_items([item for item in items if item.id not in lines], source, target)
+
     async def is_fully_cached(
         self,
         provider_id: ProviderId,
@@ -83,7 +111,12 @@ class TranslatorManager:
     ) -> bool:
         """Return whether the primary provider can answer without being started."""
         items, _ = join_split_words(items, target)
+        known = known_sounds(items, source, target)
+        items = [item for item in items if item.id not in known]
+        if not items:
+            return True
         provider = self._provider(provider_id, items, source, target)
+        _, items = self._prepared(provider, items, source, target)
         keys = [
             self.cache.translation_key(
                 provider_id,
@@ -103,7 +136,20 @@ class TranslatorManager:
 
     async def _translate_cached(self, provider_id: str, items: list[TranslationItem], source: str, target: str, on_text: Callable[[str, str], None] | None = None, fresh: bool = False, earlier: Sequence[tuple[str, str]] = ()) -> list[TranslationResult]:
         provider = self._provider(provider_id, items, source, target)
-        results: dict[str, TranslationResult] = {}
+        page = items
+        originals = {item.id: item for item in page}
+        if on_text:
+            show = on_text
+
+            def on_text(item_id: str, text: str) -> None:
+                show(item_id, without_readings(originals[item_id], text))
+
+        lines, items = self._prepared(provider, page, source, target)
+        results: dict[str, TranslationResult] = {
+            key: TranslationResult(id=key, source_text="", translated_text=text, cached=True) for key, text in lines.items()}
+        if on_text:
+            for key, text in lines.items():
+                on_text(key, text)
         missing: list[TranslationItem] = []
         keyed_items = [
             (
@@ -159,4 +205,6 @@ class TranslatorManager:
                     key = self.cache.translation_key(provider_id, provider.model_name, source, target, result.source_text, item_version(item))
                     cache_values.append((key, provider_id, result.translated_text))
             await self.cache.put_translations(cache_values)
-        return [results[item.id] for item in items]
+        # Shown and returned with the text of the page, not with the one that was asked.
+        return [results[item.id].model_copy(update={
+            "source_text": item.text, "translated_text": without_readings(item, results[item.id].translated_text)}) for item in page]

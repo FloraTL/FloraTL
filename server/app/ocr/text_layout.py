@@ -1,11 +1,14 @@
 """Describe the room a translation has inside its speech balloon."""
 from __future__ import annotations
 
+import math
+
 import cv2
 import numpy as np
 
 from app.models.schemas import Box, LayoutShape, OCRRegion
 from app.ocr.overlay_background import OverlayBackgroundClassifier, is_screentone
+from app.ocr.small_balloon import small_balloon
 
 # The shape is sent as this many horizontal strips at most.
 MAXIMUM_ROWS = 64
@@ -172,6 +175,63 @@ def _without_tails(paper: np.ndarray, region: OCRRegion, letter: float, left: in
     return np.uint8((labels == counts.argmax()) & (paper > 0)) if counts.any() else np.zeros_like(paper)
 
 
+# The outline of an excited balloon is drawn of many short lines, and its paper runs out
+# between them, mostly to the floor of the panel. Such a leak is at least this much of the
+# paper, more than a tail. What is left fills this share of its hull, as balloons do, and
+# has the lines around it, which balloons that are joined have not.
+LEAKED, SEALED = 0.35, 0.8
+
+
+def _hull_share(area: np.ndarray) -> float:
+    outline, _ = cv2.findContours(area, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    return np.count_nonzero(area) / max(1.0, cv2.contourArea(cv2.convexHull(np.concatenate(outline))))
+
+
+def _has_lines_around(room: np.ndarray, left: int, top: int, letter: float, pixels: np.ndarray) -> bool:
+    beside = math.ceil(letter) + 2
+    frame = slice(max(0, top - beside), top + room.shape[0] + beside), slice(max(0, left - beside), left + room.shape[1] + beside)
+    view = pixels[frame]
+    whole = np.zeros_like(view)
+    y, x = top - frame[0].start, left - frame[1].start
+    whole[y:y + room.shape[0], x:x + room.shape[1]] = room
+    return _lines_point_at(whole, view, letter)
+
+
+def _without_leaks(
+    paper: np.ndarray, left: int, top: int, region: OCRRegion, letter: float,
+    classifier: OverlayBackgroundClassifier,
+) -> tuple[np.ndarray, int, int] | None:
+    """The paper inside an outline with gaps, when it runs out through them."""
+    whole, size = paper.copy(), np.count_nonzero(filled(paper))
+
+    def place(box: Box) -> tuple[slice, slice]:
+        return (slice(max(0, int(box.y) - top - 2), max(0, int(box.y + box.height) - top + 3)),
+                slice(max(0, int(box.x) - left - 2), max(0, int(box.x + box.width) - left + 3)))
+
+    # Letters are no obstacle, but the lines of the outline are.
+    for text in [*classifier.texts, region]:
+        whole[place(text.box)] = 1
+    depth = cv2.distanceTransform(np.pad(whole, 1), cv2.DIST_L2, 5)[1:-1, 1:-1]
+    for gap in GAPS:
+        _, labels = cv2.connectedComponents(np.uint8(depth > gap * letter), connectivity=8)
+        counts = np.bincount(labels[place(region.box)].ravel(), minlength=1)
+        counts[0] = 0
+        if not counts.any():
+            return None
+        room = np.uint8(cv2.distanceTransform(np.uint8(labels != counts.argmax()), cv2.DIST_L2, 5) <= gap * letter) & whole
+        area = np.count_nonzero(room)
+        if area < SHOUT_ROOM * region.box.width * region.box.height:
+            return None
+        if area <= (1 - LEAKED) * size and _hull_share(room) >= SEALED and _has_lines_around(room, left, top, letter, classifier.pixels):
+            # What holds a text of its own is another balloon.
+            if any((whole[place(text.box)] & ~room[place(text.box)] & 1).mean() > 0.5
+                   for text in classifier.texts if whole[place(text.box)].size):
+                return None
+            x, y, width, height = cv2.boundingRect(room)
+            return (room & paper)[y:y + height, x:x + width].copy(), left + x, top + y
+    return None
+
+
 # A toned box of up to this many times the size of its text is a caption.
 TONED_CAPTION = 4
 
@@ -328,6 +388,32 @@ ARTWORK, FAR_INK, FAR = 1.5, 1.0, 3.0
 ARTWORK_INK = 150
 
 
+# Blank paper beside a drawing is this many times as long as wide, and for more than this many widths
+# without a text. On 40 pages the balloons of such a shape were empty for at most 0.4 widths.
+SLENDER = 5
+EMPTY = 1.2
+
+
+def _is_strip(component: np.ndarray, left: int, top: int, texts: list[OCRRegion]) -> bool:
+    """Whether paper is a long gap between drawings that a text happens to stand in.
+
+    Without the texts of the page, as on English ones, nothing can be told.
+    """
+    height, width = component.shape
+    long, wide = max(height, width), min(height, width)
+    if not texts or long < SLENDER * wide:
+        return False
+    used = np.zeros(long + 2, dtype=bool)
+    used[0] = used[-1] = True
+    for text in texts:
+        box = text.box
+        if box.x > left + width or box.y > top + height or box.x + box.width < left or box.y + box.height < top:
+            continue
+        start, length = (box.y - top, box.height) if height >= width else (box.x - left, box.width)
+        used[max(0, int(start)) + 1:max(0, int(start + length)) + 2] = True
+    return np.diff(np.flatnonzero(used)).max() - 1 > EMPTY * wide
+
+
 def is_panel(component: np.ndarray, left: int, top: int, classifier: OverlayBackgroundClassifier) -> bool:
     """Whether this paper has drawings on it, so that it is a panel and not a balloon.
 
@@ -374,14 +460,53 @@ def balloon_area(
     region: OCRRegion, component_id: int | None, classifier: OverlayBackgroundClassifier,
 ) -> tuple[np.ndarray, int, int] | None:
     """The paper of the balloon around a text and where it starts, or None."""
+    small = small_balloon(region, classifier)
+    if small is not None:
+        return small
     found = _paper_around(region, component_id, classifier)
-    return None if found is None or _is_glow(found[0], letter_size(region)) or is_panel(*found, classifier) else found
+    if found is None or _is_glow(found[0], letter_size(region)) or is_panel(*found, classifier):
+        return None
+    return _beside_text(*found, region, classifier.texts) if _is_strip(*found, classifier.texts) else found
+
+
+def _beside_text(
+    paper: np.ndarray, left: int, top: int, region: OCRRegion, texts: list[OCRRegion],
+) -> tuple[np.ndarray, int, int]:
+    """The part of a long gap that is level with the text. Elsewhere there may be artwork."""
+    down = paper.shape[0] >= paper.shape[1]
+
+    def reach(text: OCRRegion) -> tuple[float, float]:
+        box, letter = text.box, letter_size(text)
+        first, length = (box.y - top, box.height) if down else (box.x - left, box.width)
+        return first - letter, first + length + letter
+
+    start, end = reach(region)
+    height, width = paper.shape
+    others = [reach(text) for text in texts if text.box.x < left + width and text.box.x + text.box.width > left
+              and text.box.y < top + height and text.box.y + text.box.height > top]
+    # The cut runs through no other text.
+    for first, last in sorted(others):
+        if first < end and last > end:
+            end = last
+    for first, last in sorted(others, key=lambda other: -other[1]):
+        if last > start and first < start:
+            start = first
+    start, end = max(0, int(start)), max(0, int(end) + 1)
+    frame = slice(start, end) if down else (slice(None), slice(start, end))
+    part, whole = paper[frame].copy(), filled(paper)[1:-1, 1:-1][frame]
+    # A letter on the cut is a hole of the paper, which must stay closed.
+    for edge in (0, -1):
+        side = edge if down else (slice(None), edge)
+        part[side] |= whole[side]
+    return (part, left, top + start) if down else (part, left + start, top)
 
 
 def glow_area(
     region: OCRRegion, component_id: int | None, classifier: OverlayBackgroundClassifier,
 ) -> tuple[np.ndarray, int, int] | None:
     """The white glow that sets a text off from the artwork, or None."""
+    if small_balloon(region, classifier) is not None:
+        return None
     found = _paper_around(region, component_id, classifier)
     return found if found is not None and _is_glow(found[0], letter_size(region)) else None
 
@@ -389,10 +514,14 @@ def glow_area(
 def _paper_around(
     region: OCRRegion, component_id: int | None, classifier: OverlayBackgroundClassifier,
 ) -> tuple[np.ndarray, int, int] | None:
-    if component_id is not None:
-        return _known_balloon(component_id, classifier)
     letter = letter_size(region)
     box = region.box
+    if component_id is not None:
+        key = (component_id, box.x, box.y, box.width, box.height, letter)
+        if key not in classifier.papers:
+            found = _known_balloon(component_id, classifier)
+            classifier.papers[key] = _without_leaks(*found, region, letter, classifier) or found
+        return classifier.papers[key]
     key = (box.x, box.y, box.width, box.height, letter, repr(region.source_polygons) if classifier.cut_tails else "")
     if key not in classifier.papers:
         found = _find_balloon(region, letter, classifier.pixels)
@@ -403,6 +532,14 @@ def _paper_around(
             found[0].flags.writeable = False
         classifier.papers[key] = found
     return classifier.papers[key]
+
+
+def room_of_spiky_balloon(
+    region: OCRRegion, component_id: int, classifier: OverlayBackgroundClassifier,
+) -> tuple[np.ndarray, int, int] | None:
+    """The room within an outline of short lines, whose paper alone also takes in the lines; or None."""
+    component, left, top = _paper_around(region, component_id, classifier)
+    return (component, left, top) if component.shape != tuple(classifier.stats[component_id][[3, 2]]) else None
 
 
 def letter_size(region: OCRRegion) -> float:

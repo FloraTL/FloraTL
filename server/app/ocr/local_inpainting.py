@@ -161,6 +161,11 @@ class LocalBackgroundInpainter:
         self._groups: list[tuple[int, int, int, int]] = []
         self._shared: list[list[_Cell]] = []
         self.context_mask = np.zeros(pixels.shape[:2], dtype=np.uint8)
+        self.cover(regions)
+
+    def cover(self, regions: list[OCRRegion]) -> None:
+        """Hide the whole lines of these texts from the model; of others only what it draws anew."""
+        self.context_mask = np.zeros(self.pixels.shape[:2], dtype=np.uint8)
         for region in regions:
             owned = np.zeros_like(self.context_mask)
             for polygon in [*source_polygons(region), *region.annotation_polygons]:

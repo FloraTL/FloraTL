@@ -35,6 +35,8 @@ class TranslationItem(BaseModel):
     glossary_scope: str = Field(default='', max_length=200)
     # Glossary names read automatically: preferred, but not worth losing a sentence.
     unconfirmed_names: list[str] = Field(default_factory=list, max_length=100)
+    # How unusual words are read, from the ruby of the page.
+    readings: dict[str, str] = Field(default_factory=dict, max_length=100)
 
 
 class TranslationResult(BaseModel):
@@ -102,6 +104,8 @@ class ReadingHint(BaseModel):
 
 class OCRRegion(BaseModel):
     reading_hints: list[ReadingHint] = Field(default_factory=list)
+    # Names and coined words, as their ruby says them.
+    printed_readings: dict[str, str] = Field(default_factory=dict)
     id: str
     source_text: str
     confidence: float
@@ -115,6 +119,10 @@ class OCRRegion(BaseModel):
     orientation: Literal["horizontal", "vertical"] = "horizontal"
     source_font_size: float | None = None
     letter_size: float | None = None
+    # A short word the reader of the dialogue is sure of, however large it is drawn. Known while a page is read only.
+    surely_read: bool = Field(default=False, exclude=True)
+    # and one that belongs to no line beside it, being lettering of another kind.
+    stands_alone: bool = Field(default=False, exclude=True)
 
 
 class OCRResponse(BaseModel):

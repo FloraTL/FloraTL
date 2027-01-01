@@ -35,7 +35,7 @@ from app.core.secret_store import SecretStore
 
 logger = logging.getLogger(__name__)
 
-APP_NAME = "FloraTL"
+APP_NAME = "Floranslate"
 NAME = "chatgpt"
 CALLBACK = "/auth/callback"
 FIRST_PORT = 1455
@@ -46,7 +46,7 @@ CLOCK_DIFFERENCE = 5
 # The refresh token cannot be used any more; only a new sign-in helps.
 ENDED = {"invalid_grant", "invalid_refresh_token", "token_expired", "refresh_token_expired", "refresh_token_invalidated", "refresh_token_reused"}
 TOKENS = ("accessToken", "refreshToken", "expiresAt", "scopes")
-PAGE = """<!doctype html><html lang="ko"><meta charset="utf-8"><title>FloraTL</title>
+PAGE = """<!doctype html><html lang="ko"><meta charset="utf-8"><title>Floranslate</title>
 <body style="font:18px/1.7 sans-serif;margin:15vh auto;max-width:32em;padding:0 1em"><p>{text}</p>"""
 
 

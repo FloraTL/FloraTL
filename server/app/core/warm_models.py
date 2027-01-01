@@ -5,6 +5,7 @@ import asyncio
 import ctypes
 import logging
 import subprocess
+import threading
 from collections.abc import Awaitable, Callable
 
 from app.core.local_model import SMALL_MODEL
@@ -26,22 +27,41 @@ class _NvmlMemory(ctypes.Structure):
     _fields_ = [("total", ctypes.c_ulonglong), ("free", ctypes.c_ulonglong), ("used", ctypes.c_ulonglong)]
 
 
+_nvml_lock = threading.Lock()
+_nvml: tuple[ctypes.CDLL, ctypes.c_void_p] | None = None
+
+
+def _open_nvml() -> tuple[ctypes.CDLL, ctypes.c_void_p] | None:
+    nvml, device = ctypes.CDLL("nvml.dll"), ctypes.c_void_p()
+    if nvml.nvmlInit_v2():
+        return None
+    if nvml.nvmlDeviceGetHandleByIndex_v2(0, ctypes.byref(device)):
+        nvml.nvmlShutdown()
+        return None
+    return nvml, device
+
+
 def _nvml_free_mib() -> int | None:
-    """Ask the driver directly; starting nvidia-smi takes 0.1 s each time."""
-    try:
-        nvml = ctypes.CDLL("nvml.dll")
-        if nvml.nvmlInit_v2():
-            return None
+    """Ask the driver directly; starting nvidia-smi takes 0.1 s each time.
+
+    Opening the driver takes 15 ms and every page asks several times, so it stays open.
+    """
+    global _nvml
+    with _nvml_lock:
         try:
-            device, memory = ctypes.c_void_p(), _NvmlMemory()
-            if nvml.nvmlDeviceGetHandleByIndex_v2(0, ctypes.byref(device)):
-                return None
-            if nvml.nvmlDeviceGetMemoryInfo(device, ctypes.byref(memory)):
-                return None
-            return memory.free // 1024**2
-        finally:
-            nvml.nvmlShutdown()
-    except (OSError, AttributeError):
+            for _ in range(2):
+                _nvml = _nvml or _open_nvml()
+                if _nvml is None:
+                    return None
+                nvml, device = _nvml
+                memory = _NvmlMemory()
+                if not nvml.nvmlDeviceGetMemoryInfo(device, ctypes.byref(memory)):
+                    return memory.free // 1024**2
+                # The driver was updated or restarted meanwhile.
+                nvml.nvmlShutdown()
+                _nvml = None
+        except (OSError, AttributeError):
+            pass
         return None
 
 

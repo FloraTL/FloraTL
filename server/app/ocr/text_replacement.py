@@ -14,6 +14,7 @@ from PIL import Image
 
 from app.models.schemas import BackgroundPatch, Box, ImageRegion, LayoutShape, OCRRegion, TranslationResult
 from app.ocr.detector import source_polygons
+from app.ocr.dark_panels import BLACK, EDGE_IN_PANEL, is_on_black
 from app.ocr.dilation import dilated
 from app.ocr.latin_lines import is_latin_page, writing_angle
 from app.ocr.local_inpainting import LocalBackgroundInpainter, on_graphics_card
@@ -24,7 +25,7 @@ from app.ocr.balloon_paper import BalloonPaper, find_paper, letters_outside, let
 from app.ocr.outlined_box import GLOW, is_shaded, outlined_box
 from app.ocr.parallel import for_each, for_each_column, in_order
 from app.ocr.readable_text import READABLE, SHADED, VISIBLE, caption_paper, outline_for, readable_color
-from app.ocr.text_layout import balloon_shape, glow_area, is_known_panel, letter_size
+from app.ocr.text_layout import balloon_shape, glow_area, is_known_panel, letter_size, room_of_spiky_balloon
 from app.ocr.text_layout import filled as with_holes
 
 
@@ -62,7 +63,18 @@ def _region_background(region: OCRRegion, classifier: OverlayBackgroundClassifie
     analysis = _white_around(region, classifier)
     if analysis.component_id is not None and is_known_panel(analysis.component_id, region, classifier):
         return OverlayBackgroundAnalysis("outline")
+    if analysis.component_id is not None and not is_latin_page(classifier.texts or [region]):
+        left, top, right, bottom = _bounds_on(region, classifier.pixels.shape)
+        frame = slice(top, bottom), slice(left, right)
+        if _is_only_outline(region, classifier.labels[frame] == analysis.component_id, classifier.pixels[frame], left, top):
+            return OverlayBackgroundAnalysis("outline")
     return analysis
+
+
+def _bounds_on(region: OCRRegion, shape: tuple[int, int]) -> tuple[int, int, int, int]:
+    box = region.box
+    return (max(0, int(box.x) - 4), max(0, int(box.y) - 4),
+            min(shape[1], math.ceil(box.x + box.width) + 4), min(shape[0], math.ceil(box.y + box.height) + 4))
 
 
 def _white_around(region: OCRRegion, classifier: OverlayBackgroundClassifier) -> OverlayBackgroundAnalysis:
@@ -154,6 +166,82 @@ def _title_only(pixels: np.ndarray, polygon: np.ndarray, core: np.ndarray) -> np
     return result if cut else None
 
 
+# How wide an outline of the letters usually is at most, and ever, in sizes of a letter.
+OUTLINE = 0.18
+WIDE_OUTLINE = 0.3
+# Strokes found in fewer parts of a line than this may not be all of its letters.
+COMPLETE = 0.8
+# How far the colour of a stroke may be from the usual one, of 255.
+SAME_INK = 45
+DARK_INK = 60
+# Pixels in which an outline fades into the artwork. A rest of it makes the model draw more of it.
+FADING = 3
+# How much of what has the colour of the letters may be something else.
+JOINED = 0.35
+
+
+def _outline_width(gray: np.ndarray, ink: np.ndarray, most: int) -> int:
+    """Pixels of an even light or dark outline around the strokes."""
+    away = cv2.distanceTransform(255 - ink, cv2.DIST_L2, 5)
+    light = float(np.median(gray[ink > 0])) < 128
+    width = 0
+    for distance in range(2, most + 1):
+        ring = gray[(away > distance - 1) & (away <= distance)]
+        if not len(ring) or np.mean(ring >= 225 if light else ring <= 30) < 0.7:
+            break
+        width = distance
+    return width
+
+
+def _strokes_only(gray: np.ndarray, core: np.ndarray, ink: np.ndarray, glyph_size: float) -> np.ndarray | None:
+    """The strokes with their outline; None when they may not be all of the letters.
+
+    The artwork between the strokes is better than any that is drawn anew.
+    """
+    ys, xs = np.nonzero(core)
+    down = np.ptp(ys) >= np.ptp(xs)
+    line = ink[ys.min():ys.max() + 1, xs.min():xs.max() + 1].any(axis=1 if down else 0)
+    # In pieces of about half a letter, so that the paper between two letters does not count.
+    step = max(4, round(glyph_size * 0.6))
+    pieces = [line[start:start + step].any() for start in range(0, max(1, len(line) - step // 2), step)]
+    if np.mean(pieces) < COMPLETE:
+        return None
+    # Strokes that touch artwork were left out of the ink. They have its colour.
+    colour = float(np.median(gray[ink > 0]))
+    most = max(4, math.ceil(glyph_size * WIDE_OUTLINE))
+    outline = _outline_width(gray, ink, most)
+    same = (np.abs(gray.astype(np.int16) - colour) <= SAME_INK) & (core > 0)
+    # Only dark letters in a light outline that ends are told from artwork for certain.
+    if colour > DARK_INK or not 2 <= outline < most or np.count_nonzero(same & (ink == 0)) > JOINED * np.count_nonzero(same):
+        return None
+    letters = cv2.bitwise_or(ink, np.uint8(same) * 255)
+    # The inside of hollow letters, and spaces too small to be worth keeping.
+    contours, _ = cv2.findContours(letters, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+    filled = np.zeros_like(letters)
+    cv2.drawContours(filled, contours, -1, 255, cv2.FILLED)
+    holes = np.uint8((filled > 0) & (letters == 0)) * 255
+    narrow = math.ceil(glyph_size * 0.08)
+    deep = dilated(np.uint8(cv2.distanceTransform(holes, cv2.DIST_L2, 5) > narrow) * 255, narrow + 1)
+    letters |= holes & ~deep
+    return dilated(letters, outline + FADING)
+
+
+def _is_only_outline(region: OCRRegion, white: np.ndarray, pixels: np.ndarray, left: int, top: int) -> bool:
+    """Whether white around a text follows its strokes, with artwork instead of paper between them.
+
+    ``white`` and ``pixels`` (gray) are the same part of the page, which starts at ``left`` and ``top``.
+    """
+    core = np.zeros(pixels.shape, dtype=np.uint8)
+    for polygon in source_polygons(region):
+        cv2.fillPoly(core, [np.rint(np.asarray(polygon, dtype=np.float64) - [left, top]).astype(np.int32)], 255)
+    strokes = np.uint8((pixels < 110) & (core > 0))
+    size = region.source_font_size or min(region.box.width, region.box.height)
+    between = (core > 0) & (dilated(strokes * 255, max(3, math.ceil(size * OUTLINE)) + 1) == 0)
+    if np.count_nonzero(between) < 0.04 * np.count_nonzero(core):
+        return False
+    return np.mean(white[between]) < 0.4
+
+
 @dataclass(frozen=True)
 class PreparedRegion:
     """What a region needs erased, before any artwork is redrawn."""
@@ -171,6 +259,8 @@ class PreparedRegion:
     in_caption: bool = False
     # The tone of the glow around the letters, which an outline takes over.
     glow: np.ndarray | None = None
+    # Only strokes are erased, and the artwork between them stays.
+    strokes_only: bool = False
 
 
 class TextReplacementBuilder:
@@ -181,18 +271,20 @@ class TextReplacementBuilder:
         self.pixels = np.asarray(image.convert("RGB"), dtype=np.uint8)
         self.regions = regions or []
         self.inpainter = inpainter
+        self.restored: list[OCRRegion] = []
         self.japanese = not is_latin_page(self.regions)
 
     def _ink_mask(
         self, pixels: np.ndarray, polygon: np.ndarray, glyph_size: float,
         image_edges: tuple[bool, bool, bool, bool], ownership: np.ndarray, solid_balloon: bool, toned: bool = False,
         tone: np.ndarray | None = None,
-    ) -> tuple[np.ndarray, np.ndarray, np.ndarray | None, bool]:
+    ) -> tuple[np.ndarray, np.ndarray, np.ndarray | None, bool, bool]:
+        """The strokes, what to erase, its flat colour, whether it is a caption, and whether only strokes go."""
         gray = cv2.cvtColor(pixels, cv2.COLOR_RGB2GRAY)
         core = np.zeros(gray.shape, dtype=np.uint8)
         cv2.fillPoly(core, [np.rint(polygon).astype(np.int32)], 255)
         if not np.any(core):
-            return core, core, None, False
+            return core, core, None, False, False
         neural = self.inpainter is not None and self.inpainter.available
 
         bleed = max(1, min(3, math.ceil(glyph_size * 0.06)))
@@ -213,6 +305,13 @@ class TextReplacementBuilder:
             caption = caption_paper(pixels, core, inner_background)
             if caption is not None:
                 background, dark_ink = inner_background, not dark_ink
+        left, top = polygon.min(axis=0)
+        right, bottom = polygon.max(axis=0)
+        # On black there is nothing to guess: what is light within the outline of a text is its
+        # letters. Their white edges may run into ruby, a dash or a drawing, as one large piece.
+        on_black = not solid_balloon and caption is None and is_on_black(gray, (left, top, right, bottom), EDGE_IN_PANEL)
+        if on_black:
+            background, dark_ink = np.median(pixels[(surround > 0) & (gray <= BLACK)], axis=0).astype(np.uint8), False
         if solid_balloon:
             # Tiny companion glyphs can occupy most of their own crop. Their
             # dominant color is ink, not the enclosing balloon's background.
@@ -263,7 +362,12 @@ class TextReplacementBuilder:
             x, y, width, height, area = stats[label]
             # A panel/balloon border crossing a glyph box extends outside the
             # OCR polygon. Do not erase that connected artwork with the text.
-            if not seeds[label] or overlaps[label] / max(1, area) < 0.45:
+            if not seeds[label]:
+                continue
+            if on_black:
+                accepted[label] = 255
+                continue
+            if overlaps[label] / max(1, area) < 0.45:
                 continue
             if ((x == 0 and not image_edges[0]) or (y == 0 and not image_edges[1])
                     or (x + width == gray.shape[1] and not image_edges[2])
@@ -291,7 +395,7 @@ class TextReplacementBuilder:
         # On artwork, a light outline often surrounds dark manga lettering.
         # Include that narrow halo so it cannot remain as an empty glyph.
         erase_bleed = bleed if uniform else max(bleed, min(9, math.ceil(glyph_size * 0.18))) if neural else max(bleed, min(5, math.ceil(glyph_size * 0.10)))
-        mask = dilated(ink, erase_bleed)
+        mask, tight = dilated(ink, erase_bleed), None
         if caption is not None:
             # Only the letters go; the box and its shading stay.
             mask[cv2.erode(caption, _kernel(1)) == 0] = 0
@@ -302,8 +406,9 @@ class TextReplacementBuilder:
             # text strip must also be reconstructed. Otherwise those pixels
             # contaminate the background samples and retain a ghost glyph.
             if np.any(ink):
-                mask = dilated(core, bleed + 1)
-                title = _title_only(pixels, polygon, core)
+                tight = _strokes_only(gray, core, ink, glyph_size) if self.japanese else None
+                mask = dilated(core, bleed + 1) if tight is None else tight
+                title = _title_only(pixels, polygon, core) if tight is None else None
                 if title is not None:
                     mask[~title] = 0
         mask = cv2.bitwise_and(mask, dilated(core, erase_bleed + extension))
@@ -328,7 +433,7 @@ class TextReplacementBuilder:
                         cv2.line(mask, (x1, y1), (x2, y2), 0, 2)
         # Only use a flat fill when the surrounding color is actually uniform.
         # In all other cases inpainting reconstructs the masked strokes.
-        return ink, mask, background if uniform else None, caption is not None
+        return ink, mask, background if uniform else None, caption is not None, tight is not None
 
     def build(self, region: OCRRegion, *, background_mode: str | None = None) -> TextReplacement | None:
         prepared = self.prepare(region, background_mode=background_mode)
@@ -373,7 +478,7 @@ class TextReplacementBuilder:
         toned = background_mode != "white" and paper is None and has_dots(
             (pixels.min(axis=2) < WHITE_PIXEL_THRESHOLD) & (ownership == 0))
 
-        def strokes_of(column: tuple[int, list]) -> tuple[np.ndarray, np.ndarray, np.ndarray | None, bool]:
+        def strokes_of(column: tuple[int, list]) -> tuple[np.ndarray, np.ndarray, np.ndarray | None, bool, bool]:
             index, polygon = column
             local_polygon = np.asarray(polygon, dtype=np.float64) - [left, top]
             extents = [float(np.ptp(local_polygon[:, 0])), float(np.ptp(local_polygon[:, 1]))]
@@ -385,8 +490,10 @@ class TextReplacementBuilder:
                 (left == 0, top == 0, right == width, bottom == height), ownership, background_mode == "white", toned, tone,
             )
 
-        for index, (local_ink, local_mask, fill, caption) in enumerate(for_each_column(strokes_of, enumerate(polygons))):
+        tight: list[bool] = []
+        for index, (local_ink, local_mask, fill, caption, strokes_only) in enumerate(for_each_column(strokes_of, enumerate(polygons))):
             mask |= local_mask
+            tight.append(strokes_only)
             if index < len(main_polygons):
                 ink |= local_ink
                 captions.append(caption)
@@ -441,7 +548,10 @@ class TextReplacementBuilder:
             filled = (local_mask > 0) & (mask > 0)
             base[filled] = fill
             pending[filled] = 0
-        if np.any(pending) and not toned and shaded is None and _on_white_paper(pixels, pending, other_text):
+        # Around strokes alone there is only their outline, so the whole lines are looked at.
+        lines = pending | (dilated(ownership, 3) & ~np.uint8(protected * 255)) if any(tight) else pending
+        if np.any(pending) and not toned and shaded is None and _on_white_paper(pixels, lines, other_text) and not (
+                self.japanese and _is_only_outline(region, pixels.min(axis=2) >= 245, cv2.cvtColor(pixels, cv2.COLOR_RGB2GRAY), left, top)):
             base[pending > 0] = 255
             pending[:] = 0
         if paper is not None:
@@ -449,6 +559,11 @@ class TextReplacementBuilder:
             surrounded, beyond = letters_outside(paper, pixels, ink, left, top, letter_size(region))
             painted |= surrounded & ~protected
             beyond &= (pending > 0) & ~painted
+            if paper.closed:
+                beyond[:] = False
+                outside = ~painted & ~paper.inside(left, top, pixels.shape[1], pixels.shape[0])
+                base[outside] = pixels[outside]
+                mask[outside] = pending[outside] = 0
             # Besides those, only ends of letters close to the outline are left to redraw.
             strokes = (pending > 0) & ~painted & ~beyond & stroke_ends(paper, pixels, painted)
             mask[(pending > 0) & ~strokes & ~beyond] = 0
@@ -467,7 +582,8 @@ class TextReplacementBuilder:
             base = cv2.inpaint(base, pending, 3, cv2.INPAINT_TELEA)
             pending[:] = 0
         return PreparedRegion(left, top, pixels, ink, mask, base, pending, text_box,
-                              on_paper=background_mode == "white", in_caption=in_caption, glow=tone if glow is not None else None)
+                              on_paper=background_mode == "white", in_caption=in_caption, glow=tone if glow is not None else None,
+                              strokes_only=all(tight) and glow is None and shaded is None)
 
     def _with_rest_of_balloon(self, part: PreparedRegion, region: OCRRegion, paper: BalloonPaper) -> PreparedRegion:
         rest = rest_of_balloon(region, self.regions, paper, self.pixels)
@@ -632,6 +748,13 @@ def complete_balloon_ink(
         overlaps = np.bincount(labels[covered > 0], minlength=count)
         missed = np.flatnonzero((stats[:, 4] >= 2) & (overlaps < 0.99 * stats[:, 4]))
         missed = missed[missed > 0]
+        rooms = [room for index in owners if (room := room_of_spiky_balloon(regions[index], component_id, classifier))]
+        if rooms:
+            # The short lines of the outline are no lettering.
+            inside = np.zeros_like(component)
+            for room, x, y in rooms:
+                inside[y - top:y - top + room.shape[0], x - left:x - left + room.shape[1]] |= with_holes(room)[1:-1, 1:-1]
+            missed = missed[np.bincount(labels[inside > 0], minlength=count)[missed] >= 0.9 * stats[missed, 4]]
         if len(missed) > MOST_MISSED_PIECES:
             continue
         for label in missed:
@@ -771,7 +894,7 @@ def prepare_image_regions(
     builder = TextReplacementBuilder(image, regions)
     active = [region for region in regions if translation_needs_restoration(region, by_id.get(region.id))]
     inpainter = LocalBackgroundInpainter(builder.pixels, active, allowed=redraw)
-    builder.inpainter = inpainter
+    builder.inpainter, builder.restored = inpainter, active
     try:
         return _build_translated_regions(regions, by_id, classifier, builder, on_region, only)
     finally:
@@ -857,6 +980,9 @@ def _build_translated_regions(
         else:
             finish(region, prepared)
     if redrawn and builder.inpainter is not None:
+        # Artwork that shows between the strokes tells the model what belongs behind them.
+        builder.inpainter.cover([region for region in builder.restored if region.id not in {
+            region.id for region, prepared in redrawn if prepared.strokes_only}])
         builder.inpainter.share_tiles([(prepared.pending, prepared.left, prepared.top) for _, prepared in redrawn])
     for region, prepared in redrawn:
         finish(region, prepared)

@@ -11,7 +11,7 @@ document.title = t.title;
 const app = document.querySelector<HTMLElement>("#app")!;
 app.style.maxWidth = "880px"; app.style.margin = "0 auto";
 app.innerHTML = `
-  <h1>FloraTL</h1>
+  <h1>Floranslate</h1>
   <section class="card stack"><h2>${t.heading}</h2>
     <p id="message" class="message">${t.connecting}</p>
     <p class="muted">${t.inApp}</p>

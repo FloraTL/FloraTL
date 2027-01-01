@@ -25,14 +25,18 @@ from app.ocr.latin_lines import LATIN_ROWS_VERSION, MERGED, is_latin_page, is_un
 from app.ocr.letter_size import RUBY_SIZE, absorb_ruby_pieces, with_letter_sizes
 from app.ocr.manager import CPU_DETECTOR_PIXELS, CPU_READING_VERSION, OCRModelManager
 from app.ocr.name_readings import KANA, plausible, recover_name_readings
+from app.ocr.outlines import Outlines
 from app.ocr.overlay_background import OverlayBackgroundClassifier
-from app.ocr.preprocessing import preprocess_image
+from app.ocr.preprocessing import enhanced_image, preprocess_image, scaled_image
+from app.ocr.printed_readings import read_printed_readings
 from app.ocr.speech_reader import MIXED_COLUMNS_VERSION, READER_VERSION, PageReading, has_mixed_columns
 
 
 OCR_PIPELINE_VERSION = "gpu-v6-native-canvas-v19-joined-lines"
 # Raise it when lines of Japanese pages are grouped, or missed lettering is searched, differently.
-LEFTOVERS_VERSION = 3
+LEFTOVERS_VERSION = 7
+SHORT_WORDS_VERSION = 3
+PRINTED_READINGS_VERSION = 1
 logger = logging.getLogger(__name__)
 
 
@@ -917,6 +921,14 @@ def _group_span_is_valid(group: list[OCRRegion]) -> bool:
     return bottom - top <= max(120.0, tallest * 4.0)
 
 
+def _is_dark(region: OCRRegion, pixels: np.ndarray) -> bool:
+    import numpy as np
+
+    box = region.box
+    area = pixels[max(0, int(box.y)):math.ceil(box.y + box.height), max(0, int(box.x)):math.ceil(box.x + box.width)]
+    return bool(area.size) and float(np.median(area)) < 105
+
+
 def _has_artwork_separator(left: OCRRegion, right: OCRRegion, pixels: np.ndarray) -> bool:
     """Do not join nearby dialogue across a panel or narration-box border."""
     import cv2
@@ -936,6 +948,9 @@ def _has_artwork_separator(left: OCRRegion, right: OCRRegion, pixels: np.ndarray
     if x2 - x1 < 2 or y2 - y1 < 2:
         return False
     gap = pixels[y1:y2, x1:x2]
+    if all(_is_dark(region, pixels) for region in (left, right)):
+        # Light letters on black, where the ground itself would be the border.
+        gap = 255 - gap
     if not vertical:
         gap = gap.T
     if gap.shape[0] < 8:
@@ -951,6 +966,10 @@ def _lines_of(region: OCRRegion) -> list[OCRRegion]:
     return [region.model_copy(update={"box": Box(x=left, y=top, width=right - left, height=bottom - top), "source_polygons": [polygon]})
             for polygon in region.source_polygons if (bounds := _polygon_bounds(polygon))
             for left, top, right, bottom in (bounds,)]
+
+
+def _is_long(line: OCRRegion) -> bool:
+    return max(line.box.width, line.box.height) >= 2 * min(line.box.width, line.box.height)
 
 
 def _distance(left: OCRRegion, right: OCRRegion) -> float:
@@ -980,11 +999,21 @@ def _group_lines(lines: list[OCRRegion], pixels: np.ndarray | None) -> list[list
 
     pairs = [(a, b) for a, b in itertools.combinations(range(len(lines)), 2) if belong(a, b)]
     group_of = {index: [index] for index in range(len(lines))}
+    outlines = Outlines(pixels) if pixels is not None and pairs else None
+
+    def is_cut(a: int, b: int) -> bool:
+        """Whether a border or the line of a balloon is between two of their lines."""
+        # Whole balloons may overlap where their columns do not. Beside a single letter a stroke looks like a border.
+        return _has_artwork_separator(lines[a], lines[b], pixels) or any(
+            outlines.between(singles[c], singles[d])
+            or _is_long(singles[c]) and _is_long(singles[d]) and _has_artwork_separator(singles[c], singles[d], pixels)
+            for c in inside[a] for d in inside[b])
+
     for a, b in sorted(pairs, key=lambda pair: _distance(lines[pair[0]], lines[pair[1]])):
         one, other = group_of[a], group_of[b]
         if one is other or not _group_span_is_valid([lines[index] for index in (*one, *other)]):
             continue
-        if pixels is not None and any(_has_artwork_separator(lines[c], lines[d], pixels) for c in one for d in other):
+        if outlines is not None and any(is_cut(c, d) for c in one for d in other):
             continue
         one.extend(other)
         for index in other:
@@ -1028,7 +1057,9 @@ def _merge_lines(regions: list[OCRRegion], image: Image.Image | None = None) -> 
         background_classifier = OverlayBackgroundClassifier(image)
         regions = cut_joined_lines(regions, pixels)
     # The order in which lines were found must not decide what belongs together.
-    groups = _group_lines(sorted(regions, key=_reading_place), pixels)
+    # A short word that was read by itself is no line of the dialogue beside it.
+    groups = [*_group_lines(sorted((region for region in regions if not region.stands_alone), key=_reading_place), pixels),
+              *([region] for region in regions if region.stands_alone)]
 
     merged: list[OCRRegion] = []
     for index, group in enumerate(groups, 1):
@@ -1079,7 +1110,8 @@ def _merge_lines(regions: list[OCRRegion], image: Image.Image | None = None) -> 
             and bool(re.search(r"[ぁ-んァ-ン一-龯]", meaningful_characters))
             and background_classifier.classify(merged_box) == "white"
         )
-        if (
+        surely_read = any(item.surely_read for item in group)
+        if not surely_read and (
             (len(meaningful_characters) <= 2 and confidence < 0.75 and not short_balloon_dialogue)
             or oversized_short_horizontal
             or isolated_large_han
@@ -1098,6 +1130,8 @@ def _merge_lines(regions: list[OCRRegion], image: Image.Image | None = None) -> 
                 script_candidate=ordered[0].script_candidate,
                 orientation=orientation,
                 source_font_size=source_font_size,
+                surely_read=surely_read,
+                stands_alone=any(item.stands_alone for item in group),
             )
         )
     return sorted(merged, key=lambda item: (item.box.y, -item.box.x if item.orientation == "vertical" else item.box.x))
@@ -1151,6 +1185,17 @@ def _finish_reading(reading: PageReading, regions: list[OCRRegion], image: Image
     return reading.finish(merge_manga_regions([*sized, *leftovers], image=image))
 
 
+def _with_printed_readings(reading: PageReading, regions: list[OCRRegion]) -> list[OCRRegion]:
+    if is_latin_page(regions):
+        return regions
+    try:
+        return read_printed_readings(reading, regions)
+    except Exception:
+        # The dialogue is complete without them.
+        logger.exception("Could not read the ruby of unusual words")
+        return regions
+
+
 class OCRDetector:
     def __init__(self, manager: OCRModelManager, cache: SQLiteCache):
         self.manager = manager
@@ -1177,8 +1222,12 @@ class OCRDetector:
         *,
         merge_regions: bool = True,
         fresh: bool = False,
+        sounds: bool = False,
     ) -> tuple[list[OCRRegion], bool]:
-        """Regions of a page and whether they were stored; ``fresh`` reads it again."""
+        """Regions of a page and whether they were stored; ``fresh`` reads it again.
+
+        With ``sounds`` the effects drawn on the artwork are looked for as well.
+        """
         started = time.perf_counter()
         image_hash = hashlib.sha256(original_bytes).hexdigest()
         cache_options = {
@@ -1206,7 +1255,7 @@ class OCRDetector:
         if reads_speech:
             cache_options["speech_reader"] = READER_VERSION
         # Pages in Latin script are not affected, so what is stored of them stays.
-        latin_options, cache_options = cache_options, {**cache_options, "leftovers": LEFTOVERS_VERSION}
+        latin_options, cache_options = cache_options, {**cache_options, "leftovers": LEFTOVERS_VERSION, **({"short_words": SHORT_WORDS_VERSION, "printed_readings": PRINTED_READINGS_VERSION, "sounds": sounds} if reads_speech else {})}
         key = self.cache.ocr_key(image_hash, model_id, language, cache_options)
         latin_key = self.cache.ocr_key(image_hash, model_id, language, {**latin_options, "latin_rows": LATIN_ROWS_VERSION})
         mixed_key = self.cache.ocr_key(image_hash, model_id, language, {**cache_options, "mixed_columns": MIXED_COLUMNS_VERSION})
@@ -1236,6 +1285,15 @@ class OCRDetector:
                     metrics["speech_failed"] = True
                     return "", 0.0
 
+            async def read_words(places: list[tuple[int, int, int, int]]) -> list[tuple[str, float]]:
+                try:
+                    reading = await page_reading
+                    return await asyncio.to_thread(reading.read_crops, places)
+                except Exception:
+                    logger.exception("Could not read the short words")
+                    metrics["speech_failed"] = True
+                    return [("", 0.0)] * len(places)
+
             async def read_ahead(known: list[OCRRegion]) -> None:
                 if is_latin_page(known):
                     return
@@ -1245,8 +1303,14 @@ class OCRDetector:
             # The first page opens the reader while the GPU finds the text.
             page_reading = asyncio.create_task(open_reading())
         stage_started = time.perf_counter()
-        processed, actual_scale = preprocess_image(image, options)
+        scaled, actual_scale = await asyncio.to_thread(scaled_image, image, options)
+        processed = await asyncio.to_thread(enhanced_image, scaled, options)
         metrics["preprocess_ms"] = round((time.perf_counter() - stage_started) * 1000, 1)
+        second_look: asyncio.Task[Image.Image] | None = None
+        if options.manga_mode and options.contrast > 1 and not on_cpu:
+            # Ready by the time the GPU has found most of the text. Latin pages do not need it.
+            second_look = asyncio.create_task(asyncio.to_thread(
+                enhanced_image, scaled, options.model_copy(update={"contrast": 1.0})))
         stage_started = time.perf_counter()
         async with self.manager.acquire(model_id) as engine:
             metrics["model_load_ms"] = round((time.perf_counter() - stage_started) * 1000, 1)
@@ -1281,18 +1345,19 @@ class OCRDetector:
                     metrics["detector_pixels"] = pixels
                     plain = None
                     # A second look takes a tenth of a second on a GPU, but far longer on a CPU.
-                    if options.contrast > 1 and not on_cpu and not is_latin_page(regions):
-                        plain, _ = preprocess_image(image, options.model_copy(update={"contrast": 1.0}))
+                    if second_look is not None and not is_latin_page(regions):
+                        plain = await second_look
                     try:
                         regions = await recover_missing_text(
                             engine, supplementary, image, processed, actual_scale, regions, pixels,
-                            read_again if reads_speech else None, plain)
+                            read_again if reads_speech else None, plain,
+                            read_words if reads_speech and not is_latin_page(regions) else None, sounds)
                     except MissingTextError:
                         # Never fail an otherwise valid page, but do not cache
                         # the incomplete result either.
                         logger.exception("Could not recover missing text")
                         metrics["missing_text_failed"] = True
-                    regions = keep_short_balloon_words(regions, OverlayBackgroundClassifier(image))
+                    regions = keep_short_balloon_words(regions, OverlayBackgroundClassifier(image), np.asarray(image.convert("L")))
                     metrics["missing_text_ms"] = round((time.perf_counter() - stage_started) * 1000, 1)
                 stage_started = time.perf_counter()
                 regions = await _refine_vertical_furigana_regions(engine, image, regions)
@@ -1350,6 +1415,9 @@ class OCRDetector:
                 reading.stop_reading_ahead()
                 await reading_ahead
                 regions = await asyncio.to_thread(_finish_reading, reading, regions, image)
+                ruby_started = time.perf_counter()
+                regions = await asyncio.to_thread(_with_printed_readings, reading, regions)
+                metrics["printed_readings_ms"] = round((time.perf_counter() - ruby_started) * 1000, 1)
             except Exception:
                 # PaddleOCR's reading is still usable, but is not kept.
                 logger.exception("Could not read the dialogue again")

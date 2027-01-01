@@ -4,6 +4,29 @@
 
 What changed in each version of Floranslate. The files are on the [Releases](https://github.com/Floranslate/Floranslate/releases) page. To update, close Floranslate and run the new setup file; your settings, name dictionary and downloaded models are kept.
 
+## [1.0.3](https://github.com/Floranslate/Floranslate/releases/tag/v1.0.3) - 2027-01-01
+
+### Changed
+
+- The app is now called Floranslate instead of FloraTL. Your settings, name dictionary and downloaded models are kept. If you use the ZIP, delete the old FloraTL folder and its shortcuts yourself.
+- **Sound effects drawn on the artwork of Japanese comics are no longer translated by default.** To translate them, turn on `Translation` → `Translate sound effects`. Short words in speech bubbles and other meaningful text outside them are still translated.
+- Dialogue in Japanese comics is read with a newer model, CharSpot v2. After updating, press `Install everything` once to download it (about 0.2 GB). The earlier model is then removed.
+- Japanese pages you have already translated are read once more the first time you open them.
+
+### Added
+
+- A dictionary of Japanese idioms and greetings, so that they are not translated word for word. It is used when a Hy-MT3 model on your PC translates Japanese into Korean, and you can turn it off in `Translation` → `Japanese phrase dictionary`.
+- A dictionary of common Japanese sound effects.
+- When a Hy-MT3 model translates Japanese into Korean, it is also told how names and unusual words are read, based on the furigana printed beside them.
+
+### Fixed
+
+- Some speech bubbles and short words were left out.
+- The text of different speech bubbles or panels was joined together, and sound effects close to each other were read as one.
+- Text on black panels was cut off, or the original stayed under the translation.
+- A translation could run out of a spiky speech bubble.
+- Parts of outlined letters were left behind.
+
 ## [1.0.2](https://github.com/Floranslate/Floranslate/releases/tag/v1.0.2) - 2026-12-30
 
 ### Added

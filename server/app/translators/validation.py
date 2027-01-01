@@ -14,6 +14,8 @@ FOREIGN = {script: re.compile(f"[{letters}]") for script, letters in {
 
 
 def has_target_script_violation(source: str, target: str, translated: str) -> bool:
-    """Whether letters of the original were left in the translation."""
+    """Whether letters of the original were left in the translation, or it has a broken one."""
+    if "\ufffd" in translated and "\ufffd" not in source:
+        return True
     foreign = FOREIGN.get(LANGUAGES[target].script) if target in LANGUAGES else None
     return bool(foreign and foreign.search(source) and foreign.search(translated))

@@ -25,7 +25,7 @@ from app.models.schemas import (
     CLOUD_RECIPIENTS, Box, ImageRegion, ImageTranslationResponse, OCRPreprocessOptions, OCRResponse, ProviderId,
     TextTranslationRequest, TextTranslationResponse, TranslationItem,
 )
-from app.ocr.background_text import without_abbreviations, without_background
+from app.ocr.background_text import without_abbreviations, without_background, without_sounds
 from app.ocr.latin_lines import is_latin_page, without_illegible
 from app.ocr.model_registry import MODELS, model_for_language
 from app.ocr.local_inpainting import (
@@ -33,6 +33,7 @@ from app.ocr.local_inpainting import (
 )
 from app.ocr.text_replacement import expected_translations, finish_restoration, prepare_image_regions
 from app.ocr.restoration_model import GPU_MIB
+from app.ocr.printed_readings import readings_for
 from app.ocr.reading_order import ReadingDirection, in_reading_order
 from app.ocr.restoration_cache import prepare_cached
 from app.ocr.speech_reader import release_shared_reader
@@ -43,7 +44,7 @@ from app.translators.ollama import OllamaProvider
 
 
 # Also the version of the extension that the program puts on the disk.
-VERSION = "1.0.2"
+VERSION = "1.0.3"
 router = APIRouter()
 PICTURES = TypeAdapter(list[Box])
 logger = logging.getLogger(__name__)
@@ -486,8 +487,9 @@ async def translate_page(
             # loading both neural models at once makes each slower.
             load_during_ocr = keeps_models_warm(request) and await make_room_for_ocr(request, selected_model, local_model.model_name)
             ollama_prepare_task = asyncio.create_task(start_ollama_while_ocr_runs())
+        sounds = services(request).preferences.reading["soundEffects"] is True
         ocr_task = asyncio.create_task(
-            services(request).ocr_detector.detect(data, loaded_image, selected_model, source_language, options, fresh=fresh)
+            services(request).ocr_detector.detect(data, loaded_image, selected_model, source_language, options, fresh=fresh, sounds=sounds)
         )
         try:
             regions, _ = await asyncio.shield(ocr_task)
@@ -500,6 +502,8 @@ async def translate_page(
         regions = without_illegible(regions)
         regions = await asyncio.to_thread(
             without_background, regions, loaded_image, str(services(request).preferences.reading["backgroundText"]))
+        if not sounds:
+            regions = await asyncio.to_thread(without_sounds, regions, loaded_image)
         regions = await asyncio.to_thread(without_abbreviations, regions, loaded_image)
         regions = await asyncio.to_thread(in_reading_order, regions, loaded_image, reading_direction, pictures)
         if regions:
@@ -518,7 +522,8 @@ async def translate_page(
                     await make_room_for_translation(request, selected_model, local_model)
         elif ocr_manager.device and ocr_manager.device.startswith("gpu"):
             await ocr_manager.unload(selected_model)
-        items = [TranslationItem(id=region.id, text=region.source_text) for region in regions]
+        texts = [region.source_text for region in regions]
+        items = [TranslationItem(id=region.id, text=text, readings=readings) for region, text, readings in zip(regions, texts, readings_for(texts, regions))]
         page = hashlib.sha256(data).hexdigest()[:16]
         if source_language in {"ja", "auto"}:
             work = await asyncio.to_thread(
