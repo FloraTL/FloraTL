@@ -2,9 +2,9 @@
 
 [English](../CHANGELOG.md) | [한국어](CHANGELOG.ko.md) | [日本語](CHANGELOG.ja.md) | **简体中文** | [繁體中文](CHANGELOG.zh-TW.md)
 
-FloraTL 各版本的变更内容。安装文件在 [Releases](https://github.com/FloraTL/FloraTL/releases) 页面。更新时请先关闭 FloraTL，再运行新的安装程序。设置、人名词典和已下载的模型都会保留。
+Floranslate 各版本的变更内容。安装文件在 [Releases](https://github.com/Floranslate/Floranslate/releases) 页面。更新时请先关闭 Floranslate，再运行新的安装程序。设置、人名词典和已下载的模型都会保留。
 
-## [1.0.2](https://github.com/FloraTL/FloraTL/releases/tag/v1.0.2) - 2026-12-30
+## [1.0.2](https://github.com/Floranslate/Floranslate/releases/tag/v1.0.2) - 2026-12-30
 
 ### 新增
 
@@ -16,7 +16,7 @@ FloraTL 各版本的变更内容。安装文件在 [Releases](https://github.com
 
 - 使用本地 AI 翻译成韩语以外的语言时，如果译文中残留原文的文字，会再翻译一次。
 
-## [1.0.1](https://github.com/FloraTL/FloraTL/releases/tag/v1.0.1) - 2026-12-30
+## [1.0.1](https://github.com/Floranslate/Floranslate/releases/tag/v1.0.1) - 2026-12-30
 
 ### 新增
 
@@ -33,6 +33,6 @@ FloraTL 各版本的变更内容。安装文件在 [Releases](https://github.com
 - 修复了相连的对话框文字混在一起，或译文被其他对话框遮住的问题。
 - 修复了 Windows 用户文件夹名称为韩文时无法识别文字的问题。
 
-## [1.0.0](https://github.com/FloraTL/FloraTL/releases/tag/v1.0.0) - 2026-12-27
+## [1.0.0](https://github.com/Floranslate/Floranslate/releases/tag/v1.0.0) - 2026-12-27
 
 - 首个公开版本。

@@ -2,9 +2,9 @@
 
 **English** | [한국어](docs/CHANGELOG.ko.md) | [日本語](docs/CHANGELOG.ja.md) | [简体中文](docs/CHANGELOG.zh-CN.md) | [繁體中文](docs/CHANGELOG.zh-TW.md)
 
-What changed in each version of FloraTL. The files are on the [Releases](https://github.com/FloraTL/FloraTL/releases) page. To update, close FloraTL and run the new setup file; your settings, name dictionary and downloaded models are kept.
+What changed in each version of Floranslate. The files are on the [Releases](https://github.com/Floranslate/Floranslate/releases) page. To update, close Floranslate and run the new setup file; your settings, name dictionary and downloaded models are kept.
 
-## [1.0.2](https://github.com/FloraTL/FloraTL/releases/tag/v1.0.2) - 2026-12-30
+## [1.0.2](https://github.com/Floranslate/Floranslate/releases/tag/v1.0.2) - 2026-12-30
 
 ### Added
 
@@ -16,7 +16,7 @@ What changed in each version of FloraTL. The files are on the [Releases](https:/
 
 - When translating into a language other than Korean with local AI, text that comes back with letters of the original left in it is translated once more.
 
-## [1.0.1](https://github.com/FloraTL/FloraTL/releases/tag/v1.0.1) - 2026-12-30
+## [1.0.1](https://github.com/Floranslate/Floranslate/releases/tag/v1.0.1) - 2026-12-30
 
 ### Added
 
@@ -33,6 +33,6 @@ What changed in each version of FloraTL. The files are on the [Releases](https:/
 - The text of touching balloons was mixed up, or a translation was covered by another balloon.
 - Text could not be read when the name of the Windows user folder was in Korean.
 
-## [1.0.0](https://github.com/FloraTL/FloraTL/releases/tag/v1.0.0) - 2026-12-27
+## [1.0.0](https://github.com/Floranslate/Floranslate/releases/tag/v1.0.0) - 2026-12-27
 
 - First public version.

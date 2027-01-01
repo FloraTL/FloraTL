@@ -2,9 +2,9 @@
 
 [English](../CHANGELOG.md) | [한국어](CHANGELOG.ko.md) | **日本語** | [简体中文](CHANGELOG.zh-CN.md) | [繁體中文](CHANGELOG.zh-TW.md)
 
-FloraTL の各バージョンの変更点です。ファイルは [Releases](https://github.com/FloraTL/FloraTL/releases) にあります。更新するときは、FloraTL を閉じてから新しいインストーラーを実行してください。設定、名前辞書、ダウンロード済みのモデルはそのまま残ります。
+Floranslate の各バージョンの変更点です。ファイルは [Releases](https://github.com/Floranslate/Floranslate/releases) にあります。更新するときは、Floranslate を閉じてから新しいインストーラーを実行してください。設定、名前辞書、ダウンロード済みのモデルはそのまま残ります。
 
-## [1.0.2](https://github.com/FloraTL/FloraTL/releases/tag/v1.0.2) - 2026-12-30
+## [1.0.2](https://github.com/Floranslate/Floranslate/releases/tag/v1.0.2) - 2026-12-30
 
 ### 追加
 
@@ -16,7 +16,7 @@ FloraTL の各バージョンの変更点です。ファイルは [Releases](htt
 
 - ローカル AI で韓国語以外の言語に翻訳したとき、訳文に原文の文字が残っていれば、もう一度翻訳します。
 
-## [1.0.1](https://github.com/FloraTL/FloraTL/releases/tag/v1.0.1) - 2026-12-30
+## [1.0.1](https://github.com/Floranslate/Floranslate/releases/tag/v1.0.1) - 2026-12-30
 
 ### 追加
 
@@ -33,6 +33,6 @@ FloraTL の各バージョンの変更点です。ファイルは [Releases](htt
 - くっついた吹き出しの文章が混ざったり、訳文がほかの吹き出しに隠れたりする問題を修正しました。
 - Windows のユーザーフォルダーの名前が韓国語のとき、文字を読み取れない問題を修正しました。
 
-## [1.0.0](https://github.com/FloraTL/FloraTL/releases/tag/v1.0.0) - 2026-12-27
+## [1.0.0](https://github.com/Floranslate/Floranslate/releases/tag/v1.0.0) - 2026-12-27
 
 - 最初の公開バージョンです。

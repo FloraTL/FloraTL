@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="extension/icons/128.png" width="112" alt="FloraTL 아이콘">
+  <img src="extension/icons/128.png" width="112" alt="Floranslate 아이콘">
 </p>
 
-<h1 align="center">FloraTL</h1>
+<h1 align="center">Floranslate</h1>
 
 <p align="center">
   Chrome으로 보는 만화의 <b>그림 속 글자</b>를 번역해 그 자리에 바로 보여 주는 Windows 프로그램
@@ -30,7 +30,9 @@
   <a href="docs/CHANGELOG.ko.md">패치 내역</a>
 </p>
 
-브라우저의 번역 기능은 그림 속 글자까지 번역해 주지 않습니다. FloraTL은 보고 있는 만화에서 글자를 읽어 번역하고, 원문이 있던 자리에 번역문을 넣어 줍니다. 원본 이미지는 그대로 두기 때문에 언제든 원본으로 바꿔 볼 수 있습니다.
+> **안내:** 2027년 1월 1일에 이름을 FloraTL에서 Floranslate로 바꿨습니다. 1.0.2까지는 앱 화면과 파일 이름에 예전 이름이 나옵니다.
+
+브라우저의 번역 기능은 그림 속 글자까지 번역해 주지 않습니다. Floranslate는 보고 있는 만화에서 글자를 읽어 번역하고, 원문이 있던 자리에 번역문을 넣어 줍니다. 원본 이미지는 그대로 두기 때문에 언제든 원본으로 바꿔 볼 수 있습니다.
 
 > [!NOTE]
 > 글자를 읽고 지우고 배경을 되살리는 일은 모두 **내 PC에서** 이루어집니다. 기본값인 로컬 AI로 번역하면 대사도 PC 밖으로 나가지 않습니다.
@@ -86,7 +88,7 @@ flowchart LR
 
 ### 1. 프로그램 설치
 
-1. [Releases](https://github.com/FloraTL/FloraTL/releases/latest)에서 `FloraTL-<버전>-Setup.exe`를 받아 실행하고 언어를 고릅니다. 관리자 권한은 필요 없습니다. 설치하지 않고 쓰려면 `FloraTL-<버전>-Windows-x64.zip`을 새 폴더에 풀고 `FloraTL.exe`를 실행합니다.
+1. [Releases](https://github.com/Floranslate/Floranslate/releases/latest)에서 `FloraTL-<버전>-Setup.exe`를 받아 실행하고 언어를 고릅니다. 관리자 권한은 필요 없습니다. 설치하지 않고 쓰려면 `FloraTL-<버전>-Windows-x64.zip`을 새 폴더에 풀고 `FloraTL.exe`를 실행합니다.
 2. 앱에서 **모두 설치**를 누릅니다. 글자를 읽는 데 필요한 프로그램과 모델, 로컬 AI를 내려받습니다. 도중에 앱을 닫거나 인터넷이 끊겨도 받던 곳부터 이어서 받습니다.
 
 내려받은 파일은 모두 `%LOCALAPPDATA%\WebImageTranslator`에 저장됩니다.
@@ -103,7 +105,7 @@ flowchart LR
 
 ## 사용법
 
-1. FloraTL을 켜고 Chrome에서 만화를 엽니다.
+1. Floranslate를 켜고 Chrome에서 만화를 엽니다.
 2. 앱의 홈에서 **번역 시작**을 누릅니다. Chrome에서 확장 버튼을 누르고 **화면의 이미지 번역**을 눌러도 됩니다.
 3. 다음부터는 페이지를 넘기거나 스크롤하기만 하면 이어서 번역합니다.
 
@@ -143,7 +145,7 @@ flowchart LR
 
 - 번역 엔진은 `127.0.0.1`에서만 동작해 다른 기기에서 접속할 수 없고, 연결 코드를 가진 확장만 사용할 수 있습니다.
 - 어떤 번역 방식을 쓰든 이미지는 외부로 보내지 않습니다.
-- FloraTL을 만든 사람은 사용 기록이나 개인정보를 수집하지 않습니다. 다만 프로그램과 모델, 글꼴을 받을 때는 Hugging Face, PyPI, GitHub 같은 배포처에 접속합니다.
+- Floranslate를 만든 사람은 사용 기록이나 개인정보를 수집하지 않습니다. 다만 프로그램과 모델, 글꼴을 받을 때는 Hugging Face, PyPI, GitHub 같은 배포처에 접속합니다.
 - Gemini로 번역하면 PC에 설치한 Google의 프로그램이 읽은 글자 외에 Windows 버전, 작업 폴더 경로 같은 정보도 함께 보낼 수 있습니다. 이 경로에는 Windows 사용자 이름이 들어갑니다. 외부 서비스로 보낸 내용에는 그 회사의 약관과 개인정보처리방침이 적용됩니다.
 - 확장은 모든 사이트에 대한 권한을 요청합니다. 페이지를 넘길 때마다 버튼을 누르지 않아도 화면의 만화를 읽을 수 있어야 하기 때문입니다. 읽은 그림은 내 PC의 번역 엔진에만 전달합니다.
 - ChatGPT 로그인 정보는 Windows 사용자 계정으로 암호화해 저장합니다. 다만 같은 계정에서 실행되는 다른 프로그램까지 막아 주지는 못합니다. Gemini의 로그인 정보는 읽지도 저장하지도 않습니다.
@@ -226,6 +228,6 @@ Chrome이 켜져 있고 만화가 있는 탭이 앞에 나와 있는지 확인�
 - 원본이나 수정본을 배포할 때는 라이선스 원문(또는 링크)과 `LICENSE` 맨 위의 `Required Notice:` 문구를 함께 넣어 출처를 밝혀야 합니다.
 - 아무런 보증 없이 있는 그대로 제공합니다. AI가 번역하므로 내용이 틀릴 수 있고, 사용해서 생긴 손해는 법이 허용하는 범위에서 책임지지 않습니다.
 
-FloraTL이 사용하는 모델, 라이브러리, 글꼴에는 각각의 라이선스가 적용됩니다. 전체 목록은 [외부 자료 표시](THIRD_PARTY_NOTICES.md)에 있습니다.
+Floranslate가 사용하는 모델, 라이브러리, 글꼴에는 각각의 라이선스가 적용됩니다. 전체 목록은 [외부 자료 표시](THIRD_PARTY_NOTICES.md)에 있습니다.
 
-FloraTL은 OpenAI, Google과 관계없는 비공식 프로그램입니다. ChatGPT, Gemini, Chrome을 비롯한 제품 이름은 각 회사의 상표입니다.
+Floranslate는 OpenAI, Google과 관계없는 비공식 프로그램입니다. ChatGPT, Gemini, Chrome을 비롯한 제품 이름은 각 회사의 상표입니다.

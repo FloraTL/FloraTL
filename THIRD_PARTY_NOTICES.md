@@ -53,4 +53,4 @@
 
 ## 상표
 
-ChatGPT는 OpenAI, Gemini·Antigravity·Chrome은 Google, Windows는 Microsoft의 상표입니다. 그 밖의 제품 이름도 각 소유자의 상표입니다. 어떤 서비스와 함께 쓸 수 있는지 알리려고 적은 것이며, FloraTL은 이 회사들이 만들거나 보증하거나 후원한 프로그램이 아닙니다.
+ChatGPT는 OpenAI, Gemini·Antigravity·Chrome은 Google, Windows는 Microsoft의 상표입니다. 그 밖의 제품 이름도 각 소유자의 상표입니다. 어떤 서비스와 함께 쓸 수 있는지 알리려고 적은 것이며, Floranslate는 이 회사들이 만들거나 보증하거나 후원한 프로그램이 아닙니다.

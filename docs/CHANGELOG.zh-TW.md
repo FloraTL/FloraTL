@@ -2,9 +2,9 @@
 
 [English](../CHANGELOG.md) | [한국어](CHANGELOG.ko.md) | [日本語](CHANGELOG.ja.md) | [简体中文](CHANGELOG.zh-CN.md) | **繁體中文**
 
-FloraTL 各版本的變更內容。安裝檔在 [Releases](https://github.com/FloraTL/FloraTL/releases) 頁面。更新時請先關閉 FloraTL，再執行新的安裝程式。設定、人名詞典和已下載的模型都會保留。
+Floranslate 各版本的變更內容。安裝檔在 [Releases](https://github.com/Floranslate/Floranslate/releases) 頁面。更新時請先關閉 Floranslate，再執行新的安裝程式。設定、人名詞典和已下載的模型都會保留。
 
-## [1.0.2](https://github.com/FloraTL/FloraTL/releases/tag/v1.0.2) - 2026-12-30
+## [1.0.2](https://github.com/Floranslate/Floranslate/releases/tag/v1.0.2) - 2026-12-30
 
 ### 新增
 
@@ -16,7 +16,7 @@ FloraTL 各版本的變更內容。安裝檔在 [Releases](https://github.com/Fl
 
 - 使用本機 AI 翻譯成韓文以外的語言時，如果譯文中殘留原文的文字，會再翻譯一次。
 
-## [1.0.1](https://github.com/FloraTL/FloraTL/releases/tag/v1.0.1) - 2026-12-30
+## [1.0.1](https://github.com/Floranslate/Floranslate/releases/tag/v1.0.1) - 2026-12-30
 
 ### 新增
 
@@ -33,6 +33,6 @@ FloraTL 各版本的變更內容。安裝檔在 [Releases](https://github.com/Fl
 - 修正了相連的對話框文字混在一起，或譯文被其他對話框遮住的問題。
 - 修正了 Windows 使用者資料夾名稱為韓文時無法辨識文字的問題。
 
-## [1.0.0](https://github.com/FloraTL/FloraTL/releases/tag/v1.0.0) - 2026-12-27
+## [1.0.0](https://github.com/Floranslate/Floranslate/releases/tag/v1.0.0) - 2026-12-27
 
 - 首個公開版本。

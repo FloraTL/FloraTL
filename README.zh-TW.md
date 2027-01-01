@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="extension/icons/128.png" width="112" alt="FloraTL 圖示">
+  <img src="extension/icons/128.png" width="112" alt="Floranslate 圖示">
 </p>
 
-<h1 align="center">FloraTL</h1>
+<h1 align="center">Floranslate</h1>
 
 <p align="center">
   翻譯 Chrome 中漫畫<b>圖片裡的文字</b>，並在原本的位置顯示譯文的 Windows 應用程式
@@ -30,7 +30,9 @@
   <a href="docs/CHANGELOG.zh-TW.md">更新紀錄</a>
 </p>
 
-瀏覽器內建的翻譯不會處理圖片裡的文字。FloraTL 會辨識您正在看的漫畫，翻譯其中的文字，並把譯文放在原文的位置。原圖不會被更動，隨時可以切換回原文。
+> **說明：** 本專案已於 2027 年 1 月 1 日由 FloraTL 更名為 Floranslate。1.0.2 及更早版本的應用程式畫面和檔案名稱仍使用舊名稱。
+
+瀏覽器內建的翻譯不會處理圖片裡的文字。Floranslate 會辨識您正在看的漫畫，翻譯其中的文字，並把譯文放在原文的位置。原圖不會被更動，隨時可以切換回原文。
 
 > [!NOTE]
 > 辨識文字、清除文字和修復背景全部**在您的電腦上**完成。使用預設的本機 AI 翻譯時，台詞也不會離開這台電腦。
@@ -47,7 +49,7 @@
 - **字型選擇**：可以在應用程式中下載 7 種推薦的免費字型，也可以使用自己的字型檔或 Windows 中已安裝的字型。
 - **記憶體管理**：一段時間不翻譯時會自動卸載模型。按`卸載模型`可以立即卸載；關閉翻譯後會馬上釋放記憶體和顯示記憶體。
 
-**FloraTL 主要針對把日文和英文漫畫翻譯成韓文。** 可以辨識日文、英文和中文（簡體、繁體），也可以自動偵測語言。同樣可以翻譯成這些語言，人名的譯名依語言分別儲存。推薦字型以及依振假名決定的人名寫法僅在翻譯成韓文時可用。
+**Floranslate 主要針對把日文和英文漫畫翻譯成韓文。** 可以辨識日文、英文和中文（簡體、繁體），也可以自動偵測語言。同樣可以翻譯成這些語言，人名的譯名依語言分別儲存。推薦字型以及依振假名決定的人名寫法僅在翻譯成韓文時可用。
 
 ## 運作方式
 
@@ -86,7 +88,7 @@ flowchart LR
 
 ### 1. 安裝應用程式
 
-1. 從 [Releases](https://github.com/FloraTL/FloraTL/releases/latest) 下載 `FloraTL-<版本>-Setup.exe`，執行後選擇語言。不需要系統管理員權限。如果不想安裝，可以把 `FloraTL-<版本>-Windows-x64.zip` 解壓縮到新資料夾，然後執行 `FloraTL.exe`。
+1. 從 [Releases](https://github.com/Floranslate/Floranslate/releases/latest) 下載 `FloraTL-<版本>-Setup.exe`，執行後選擇語言。不需要系統管理員權限。如果不想安裝，可以把 `FloraTL-<版本>-Windows-x64.zip` 解壓縮到新資料夾，然後執行 `FloraTL.exe`。
 2. 在應用程式中按**全部安裝**。應用程式會下載辨識文字所需的程式和模型，以及本機 AI。中途關閉應用程式或斷線時，會從中斷的地方繼續下載。
 
 所有下載的檔案都儲存在 `%LOCALAPPDATA%\WebImageTranslator`。
@@ -103,7 +105,7 @@ flowchart LR
 
 ## 使用方式
 
-1. 啟動 FloraTL，在 Chrome 中開啟漫畫。
+1. 啟動 Floranslate，在 Chrome 中開啟漫畫。
 2. 在應用程式首頁按**開始翻譯**。也可以按 Chrome 中的擴充功能按鈕，選擇**翻譯畫面上的圖片**。
 3. 之後只要翻頁或捲動，就會繼續翻譯。
 
@@ -143,7 +145,7 @@ flowchart LR
 
 - 翻譯引擎只在 `127.0.0.1` 上執行，其他裝置無法連線，只有持有連接碼的擴充功能才能使用。
 - 無論使用哪種翻譯方式，都不會把圖片傳送到外部。
-- FloraTL 的作者不蒐集使用紀錄或個人資料。不過，下載程式、模型和字型時會連線到 Hugging Face、PyPI、GitHub 等網站。
+- Floranslate 的作者不蒐集使用紀錄或個人資料。不過，下載程式、模型和字型時會連線到 Hugging Face、PyPI、GitHub 等網站。
 - 使用 Gemini 翻譯時，電腦上安裝的 Google 程式除了辨識出的文字，還可能傳送 Windows 版本、工作資料夾路徑等資訊。該路徑中包含 Windows 使用者名稱。傳送到外部服務的內容適用該公司的條款和隱私權政策。
 - 擴充功能會要求存取所有網站的權限，因為它需要在您翻頁時不必再次點擊就能讀取畫面上的漫畫。讀取的圖片只會傳給這台電腦上的翻譯引擎。
 - ChatGPT 的登入資訊使用您的 Windows 帳戶加密儲存，但無法防止同一帳戶下執行的其他程式讀取。應用程式不會讀取或儲存 Gemini 的登入資訊。
@@ -220,12 +222,12 @@ flowchart LR
 
 ## 授權條款
 
-FloraTL 採用 [PolyForm Noncommercial License 1.0.0](LICENSE)。以下僅為摘要，以授權條款原文為準。
+Floranslate 採用 [PolyForm Noncommercial License 1.0.0](LICENSE)。以下僅為摘要，以授權條款原文為準。
 
 - 出於非商業目的，可以自由使用、修改和散布。商業使用需要另外取得許可。
 - 散布原版或修改版時，請附上授權條款原文（或連結）以及 `LICENSE` 開頭的 `Required Notice:` 一行，以註明出處。
-- FloraTL 依現狀提供，不附帶任何保證。譯文由 AI 產生，可能有誤。在法律允許的範圍內，作者不對使用造成的損害承擔責任。
+- Floranslate 依現狀提供，不附帶任何保證。譯文由 AI 產生，可能有誤。在法律允許的範圍內，作者不對使用造成的損害承擔責任。
 
-FloraTL 使用的模型、程式庫和字型適用各自的授權條款。完整清單見[第三方聲明](THIRD_PARTY_NOTICES.md)（韓文）。
+Floranslate 使用的模型、程式庫和字型適用各自的授權條款。完整清單見[第三方聲明](THIRD_PARTY_NOTICES.md)（韓文）。
 
-FloraTL 是非官方程式，與 OpenAI、Google 無關。ChatGPT、Gemini、Chrome 等產品名稱是各公司的商標。
+Floranslate 是非官方程式，與 OpenAI、Google 無關。ChatGPT、Gemini、Chrome 等產品名稱是各公司的商標。

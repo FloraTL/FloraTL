@@ -2,9 +2,9 @@
 
 [English](../CHANGELOG.md) | **한국어** | [日本語](CHANGELOG.ja.md) | [简体中文](CHANGELOG.zh-CN.md) | [繁體中文](CHANGELOG.zh-TW.md)
 
-FloraTL의 버전마다 바뀐 점입니다. 설치 파일은 [Releases](https://github.com/FloraTL/FloraTL/releases)에 있습니다. 업데이트하려면 FloraTL을 닫고 새 설치 파일을 실행하세요. 설정, 이름 사전, 받아 둔 모델은 그대로 남습니다.
+Floranslate의 버전마다 바뀐 점입니다. 설치 파일은 [Releases](https://github.com/Floranslate/Floranslate/releases)에 있습니다. 업데이트하려면 Floranslate를 닫고 새 설치 파일을 실행하세요. 설정, 이름 사전, 받아 둔 모델은 그대로 남습니다.
 
-## [1.0.2](https://github.com/FloraTL/FloraTL/releases/tag/v1.0.2) - 2026-12-30
+## [1.0.2](https://github.com/Floranslate/Floranslate/releases/tag/v1.0.2) - 2026-12-30
 
 ### 추가
 
@@ -16,7 +16,7 @@ FloraTL의 버전마다 바뀐 점입니다. 설치 파일은 [Releases](https:/
 
 - 로컬 AI로 한국어가 아닌 언어로 번역할 때, 번역문에 원문 글자가 남으면 한 번 더 번역합니다.
 
-## [1.0.1](https://github.com/FloraTL/FloraTL/releases/tag/v1.0.1) - 2026-12-30
+## [1.0.1](https://github.com/Floranslate/Floranslate/releases/tag/v1.0.1) - 2026-12-30
 
 ### 추가
 
@@ -33,6 +33,6 @@ FloraTL의 버전마다 바뀐 점입니다. 설치 파일은 [Releases](https:/
 - 붙어 있는 말풍선의 글이 섞이거나, 번역문이 다른 말풍선에 가려지던 문제를 고쳤습니다.
 - 사용자 폴더 이름이 한글일 때 글자를 읽지 못하던 문제를 고쳤습니다.
 
-## [1.0.0](https://github.com/FloraTL/FloraTL/releases/tag/v1.0.0) - 2026-12-27
+## [1.0.0](https://github.com/Floranslate/Floranslate/releases/tag/v1.0.0) - 2026-12-27
 
 - 처음 공개하는 버전입니다.
